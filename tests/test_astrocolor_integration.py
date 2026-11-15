@@ -117,7 +117,7 @@ def test_gui_layout_smoke():
         circle_size=(201, 201),
         filters_plot_size=(500, 200),
         img_preview_size=(256, 128),
-        filtersDB=('Generic/Bessell.V',),
+        facilities=('Generic',),
         tab3_overexposure_limit=3e5,
         color_space='sRGB',
         white_point='Illuminant E',
@@ -131,3 +131,5 @@ def test_gui_layout_smoke():
     )
     assert isinstance(layout, list)
     assert layout
+    tab_group = layout[1][1]
+    assert [tab.Key for tab in tab_group.Rows[0]] == ['tab1', 'tab2', 'tab3', 'tab4']

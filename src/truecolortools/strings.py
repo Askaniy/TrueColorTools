@@ -177,9 +177,9 @@ gui_output = {
     'de': 'Ergebnisse'
 }
 gui_tabs = {
-    'en': ['Database viewer', 'Image processing', 'Blackbody & Redshifts'],
-    'ru': ['Просмотр базы спектров', 'Обработка изображений', 'АЧТ и красные смещения'],
-    'de': ['Datenbank-Viewer', 'Bildverarbeitung', 'Schwarzkörper & Rotverschiebung']
+    'en': ['Database viewer', 'Image processing', 'Blackbody & Redshifts', 'Filter catalog'],
+    'ru': ['Просмотр базы спектров', 'Обработка изображений', 'АЧТ и красные смещения', 'Каталог фильтров'],
+    'de': ['Datenbank-Viewer', 'Bildverarbeitung', 'Schwarzkörper & Rotverschiebung', 'Filterkatalog']
 }
 
 # Tab 1 - Database viewer
@@ -237,6 +237,16 @@ gui_in_filter = {
     'en': 'in filter',
     'ru': 'в фильтре',
     'de': 'im Filter'
+}
+gui_filter_id = {
+    'en': 'Filter ID',
+    'ru': 'ID фильтра',
+    'de': 'Filter-ID'
+}
+gui_apply_filter = {
+    'en': 'Apply filter',
+    'ru': 'Применить фильтр',
+    'de': 'Filter anwenden'
 }
 gui_plot = {
     'en': 'Show the plot',
@@ -368,9 +378,14 @@ gui_band = {
     'de': 'Band'
 }
 gui_filter_or_nm = {
-    'en': 'Filter or nm',
-    'ru': 'Фильтр или нм',
-    'de': 'Filter oder nm'
+    'en': 'Filter ID or nm',
+    'ru': 'ID фильтра или нм',
+    'de': 'Filter-ID oder nm'
+}
+gui_apply_filters = {
+    'en': 'Apply filters',
+    'ru': 'Применить фильтры',
+    'de': 'Filter anwenden'
 }
 gui_evaluate = {
     'en': 'Evaluate',
@@ -480,6 +495,51 @@ gui_dimension = {
     'ru': 'Вт/(м²·ср)',
     'de': 'W/(m²·sr)'
 }
+
+
+# Tab 4 - Filter catalog
+gui_select_facility = {
+    'en': '1. Select a facility',
+    'ru': '1. Выберите установку',
+    'de': '1. Einrichtung auswählen'
+}
+gui_select_instrument = {
+    'en': '2. Select an instrument',
+    'ru': '2. Выберите инструмент',
+    'de': '2. Instrument auswählen'
+}
+gui_select_band = {
+    'en': '3. Select a band',
+    'ru': '3. Выберите полосу',
+    'de': '3. Band auswählen'
+}
+gui_copy_filter_id = {
+    'en': '4. Copy the compound filter ID',
+    'ru': '4. Скопируйте составной ID фильтра',
+    'de': '4. Zusammengesetzte Filter-ID kopieren'
+}
+gui_filter_preview = {
+    'en': 'Filter profile preview',
+    'ru': 'Превью профиля фильтра',
+    'de': 'Filterprofil-Vorschau'
+}
+gui_svo_status = {
+    'en': 'SVO FPS status:',
+    'ru': 'Статус SVO FPS:',
+    'de': 'SVO FPS-Status:'
+}
+gui_offline = {
+    'en': 'Offline',
+    'ru': 'Недоступен',
+    'de': 'Offline'
+}
+gui_up_to_date = {
+    'en': 'Up-to-date',
+    'ru': 'Актуально',
+    'de': 'Aktuell'
+}
+svo_fps_full_name = 'Spanish Virtual Observatory Filter Profile Service'
+
 
 # Plots
 spectral_plot = {

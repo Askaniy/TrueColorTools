@@ -6,6 +6,7 @@
 
 from collections.abc import Mapping
 from pathlib import Path
+from threading import Thread
 from time import strftime
 
 import astrocolor as ac
@@ -16,6 +17,7 @@ from sigfig import round as sigfig_round
 
 import truecolortools.auxiliary as aux
 import truecolortools.database as db
+import truecolortools.filter_catalog as fc
 import truecolortools.image_processing as ip
 import truecolortools.plotter as pl
 import truecolortools.strings as tr
@@ -85,7 +87,10 @@ def launch_window(lang: str):
     objectsDB, refsDB = {}, {}
     namesDB = {}
     tagsDB = []
-    filtersDB: tuple[str, ...] = db.list_filters()
+    # Local profiles are available immediately; the SVO FPS catalog is merged
+    # in the background so that an unavailable server cannot block the GUI.
+    tab4_catalog = fc.build_local_catalog()
+    tab4_facilities = tuple(tab4_catalog)
 
     # Processing configuration
     default_tag = 'featured'
@@ -117,6 +122,8 @@ def launch_window(lang: str):
     filters_dpi = 90
     filters_plot_size = (500, 200)
     filters_figsize = (filters_plot_size[0] / filters_dpi, filters_plot_size[1] / filters_dpi)
+    tab4_filters_plot_size = (filters_plot_size[0] // 2, filters_plot_size[1])
+    tab4_filters_figsize = (tab4_filters_plot_size[0] / filters_dpi, tab4_filters_plot_size[1] / filters_dpi)
 
     # Loading the icon
     with open(PACKAGE_DIR / 'window' / 'icon', 'rb') as file:
@@ -131,17 +138,80 @@ def launch_window(lang: str):
     window0 = sg.Window(
         title=window0_title, size=window0_size, icon=icon, finalize=True, resizable=True, margins=(0, 0),
         layout=gui.generate_layout(
-            circle_size, filters_plot_size, img_preview_size, filtersDB, tab3_overexposure_limit,
-            default_color_space, default_white_point, default_gamma_correction,
-            brMax, brGeom, bit_depth, rounding, tab2_num, lang
+            circle_size=circle_size,
+            filters_plot_size=filters_plot_size,
+            img_preview_size=img_preview_size,
+            tab3_overexposure_limit=tab3_overexposure_limit,
+            color_space=default_color_space,
+            white_point=default_white_point,
+            gamma=default_gamma_correction,
+            brMax=brMax,
+            brGeom=brGeom,
+            bit_depth=bit_depth,
+            rounding=rounding,
+            tab2_num=tab2_num,
+            lang=lang,
+            facilities=tab4_facilities,
         )
     )
     # Creating the plot window stub
     window1 = None
     tab1_tab3_fig = tab1_tab3_fig_canvas_agg = None
+    tab4_fig = tab4_fig_canvas_agg = None
+    tab4_plotted_filter_id: str | None = None
 
     # Connection to the parallel thread of image processing
     tab2_logger = gui.create_logger(window0, 'tab2_thread')
+
+    # A scrollable Column keeps its content at the requested width. Let the
+    # Image processing band frames follow the canvas width instead, so their
+    # fields stretch across the whole column.
+    tab2_frames_column = window0['tab2_frames']
+    def resize_tab2_frames(event) -> None:
+        tab2_frames_column.TKColFrame.canvas.itemconfigure(
+            tab2_frames_column.TKColFrame.frame_id, width=event.width
+        )
+    _ = tab2_frames_column.TKColFrame.canvas.bind('<Configure>', resize_tab2_frames)
+
+    pending_catalog_requests: set[tuple[str, str, str]] = set()
+
+    def request_catalog(kind: str, facility: str = '', instrument: str = '') -> None:
+        """ Refreshes one catalog level without blocking the GUI thread. """
+        request = (kind, facility, instrument)
+        if request in pending_catalog_requests:
+            return
+        pending_catalog_requests.add(request)
+
+        def worker() -> None:
+            try:
+                match kind:
+                    case 'facilities':
+                        payload = tuple(ac.get_facilities())
+                    case 'instruments':
+                        payload = (facility, tuple(ac.get_instruments(facility)))
+                    case 'bands':
+                        payload = (facility, instrument, tuple(ac.get_bands(facility, instrument)))
+                    case _:
+                        return
+                window0.write_event_value(('tab4_catalog', kind), payload)
+            except Exception:
+                # The SVO FPS server may be unavailable; keep the local catalog.
+                return
+            finally:
+                pending_catalog_requests.discard(request)
+        Thread(target=worker, daemon=True).start()
+
+    def update_svo_status() -> None:
+        """ Shows whether SVO FPS was reachable during the last 24 hours. """
+        online = fc.server_is_recently_reachable()
+        window0['tab4_status'].update(
+            tr.gui_up_to_date[lang] if online else tr.gui_offline[lang],
+            text_color=gui.text_color if online else '#FF6B6B',
+        )
+
+    # Start with the local catalog, then merge the server catalog when it answers.
+    update_svo_status()
+    request_catalog('facilities')
 
     # Setting default color preview circle
     tab1_preview = window0['tab1_graph'].DrawCircle(circle_coord, circle_r, fill_color='black', line_color=None)
@@ -159,11 +229,30 @@ def launch_window(lang: str):
     # Default values to avoid errors
     tab1_obj_name = tab1_html = tab1_spectrum = None
     tab1_albedo_note = tr.gui_blank_note
+    tab1_filter_id = 'Generic/Bessell.V'
     tab2_preview = None
     tab2_filters = []
     tab2_filters_checklist = np.zeros(tab2_num, dtype='bool')
     tab2_filters_were_updated = False
     tab3_obj_name = tab3_html = tab3_spectrum = None
+    tab4_facility = tab4_instrument = tab4_band = ''
+    tab4_filter_id = ''
+
+    def parse_tab2_filters(values) -> tuple[list[ac.Filter], np.ndarray]:
+        """ Reads the Filter ID / nm fields of the visible image bands. """
+        filters: list[ac.Filter] = []
+        checklist = np.zeros(tab2_num, dtype='bool')
+        for i in range(tab2_vis):
+            raw_filter = values[f'tab2_filter{i}']
+            filter_id = raw_filter.strip() if isinstance(raw_filter, str) else ''
+            if not filter_id:
+                continue
+            try:
+                filters.append(get_filter(filter_id))
+            except (FilterNotFoundError, ValueError, OSError):
+                continue
+            checklist[i] = True
+        return filters, checklist
 
     def tab1_tab3_update_plot(fig, fig_canvas_agg, current_tab, limit_to_vis, normalize_at_550nm, light_theme: bool, lang: str):
         pl.close_figure(fig)
@@ -178,6 +267,28 @@ def launch_window(lang: str):
         fig = pl.plot_spectra(dict_to_plot, limit_to_vis, normalize_at_550nm, light_theme, lang, spectra_figsize, spectra_dpi)
         fig_canvas_agg = pl.draw_figure(window1['W1_canvas'].TKCanvas, fig)
         return fig, fig_canvas_agg
+
+    def tab4_update_plot(lang: str, force: bool = False) -> None:
+        """ Redraws the preview only when the selected filter actually changes. """
+        nonlocal tab4_fig, tab4_fig_canvas_agg, tab4_plotted_filter_id
+        target_filter_id = tab4_filter_id or None
+        if not force and target_filter_id == tab4_plotted_filter_id and tab4_fig is not None:
+            return
+        if tab4_fig is not None:
+            pl.close_figure(tab4_fig)
+        if tab4_fig_canvas_agg is not None:
+            tab4_fig_canvas_agg.get_tk_widget().forget()
+        filters_to_plot: list[ac.Filter] = []
+        if target_filter_id is not None:
+            try:
+                filters_to_plot.append(get_filter(target_filter_id))
+            except (FilterNotFoundError, ValueError, OSError):
+                pass
+        tab4_fig = pl.plot_filters(filters_to_plot, color_system, lang, tab4_filters_figsize, filters_dpi)
+        tab4_fig_canvas_agg = pl.draw_figure(window0['tab4_canvas'].TKCanvas, tab4_fig)
+        tab4_plotted_filter_id = target_filter_id
+
+    tab4_update_plot(lang, force=True)
 
     # List of events that cause tab1_body / tab3_spectrum recalculation
     tab1_recalc_body_events = ('tab1_list', 'tab1_(re)load')
@@ -274,9 +385,59 @@ def launch_window(lang: str):
                     window0.ReturnValuesDictionary['-currentTab-'],
                     limit_to_vis, normalize_at_550nm, light_theme, lang
                 )
+            tab4_update_plot(lang, force=True)
+            update_svo_status()
 
         # Only the main window events
         if window is window0:
+
+            # ------------ Filter catalog background results ------------
+
+            if isinstance(event, tuple) and len(event) == 2 and event[0] == 'tab4_catalog':
+                kind = event[1]
+                payload = values[event]
+                if kind == 'facilities':
+                    tab4_facilities = tuple(payload)
+                    current_facility = tab4_facility if tab4_facility in tab4_facilities else ''
+                    facility_index = tab4_facilities.index(current_facility) if current_facility else None
+                    window['tab4_facility'].update(values=tab4_facilities, set_to_index=facility_index)
+                    if not current_facility:
+                        tab4_facility = tab4_instrument = tab4_band = ''
+                        tab4_filter_id = ''
+                        window['tab4_instrument'].update(values=())
+                        window['tab4_band'].update(values=())
+                        window['tab4_filter_id'].update('')
+                        tab4_update_plot(lang)
+                elif kind == 'instruments':
+                    facility, instruments = payload
+                    facility_instruments = tab4_catalog.setdefault(facility, {})
+                    for instrument in instruments:
+                        facility_instruments.setdefault(instrument, ())
+                    if facility == tab4_facility:
+                        instrument_index = instruments.index(tab4_instrument) if tab4_instrument in instruments else None
+                        window['tab4_instrument'].update(values=instruments, set_to_index=instrument_index)
+                        if instrument_index is None:
+                            tab4_instrument = tab4_band = ''
+                            tab4_filter_id = ''
+                            window['tab4_band'].update(values=())
+                            window['tab4_filter_id'].update('')
+                            tab4_update_plot(lang)
+                elif kind == 'bands':
+                    facility, instrument, bands = payload
+                    tab4_catalog.setdefault(facility, {})[instrument] = bands
+                    if facility == tab4_facility and instrument == tab4_instrument:
+                        band_index = bands.index(tab4_band) if tab4_band in bands else None
+                        window['tab4_band'].update(values=bands, set_to_index=band_index)
+                        if band_index is None:
+                            tab4_band = ''
+                            tab4_filter_id = ''
+                            window['tab4_filter_id'].update('')
+                            tab4_update_plot(lang)
+                        else:
+                            tab4_filter_id = fc.compose_filter_id(facility, instrument, tab4_band)
+                            window['tab4_filter_id'].update(tab4_filter_id)
+                update_svo_status()
+                continue
 
             # ------------ Global window events ------------
 
@@ -298,6 +459,8 @@ def launch_window(lang: str):
             elif event == '-ColorSpace-' or event == '-ChromaticAdaptation-':
                 # Update color system
                 color_system = ac.ColorSystem(values['-ColorSpace-'], values['-ChromaticAdaptation-'])
+                if tab4_filter_id:
+                    tab4_update_plot(lang, force=True)
 
             # Checks for empty input
             elif event == '-bitDepth-':
@@ -314,7 +477,7 @@ def launch_window(lang: str):
             # Checking enabled and disables settings for the new selected tab
             elif event == '-currentTab-':
                 is1tab = values['-currentTab-'] == 'tab1'
-                not2tab = values['-currentTab-'] != 'tab2'
+                not2tab = values['-currentTab-'] not in ('tab2', 'tab4')
                 window['-AlbedoModeText-'].update(visible=is1tab)
                 window['-AlbedoMode1-'].update(visible=is1tab)
                 window['-AlbedoMode2-'].update(visible=is1tab)
@@ -325,6 +488,8 @@ def launch_window(lang: str):
                 window['-roundingText-'].update(visible=not2tab)
                 window['-bitDepth-'].update(visible=not2tab)
                 window['-rounding-'].update(visible=not2tab)
+                if values['-currentTab-'] == 'tab4':
+                    update_svo_status()
 
             # ------------ Events in the tab "Database viewer" ------------
 
@@ -358,6 +523,9 @@ def launch_window(lang: str):
                         window['tab1_list'].update(values=tab1_displayed_names_tuple)
 
                     tab1_loaded = True
+
+                if event == 'tab1_apply_filter':
+                    tab1_filter_id = str(values['tab1_in_filter']).strip()
 
                 if values['tab1_list'] != []:
                     # (Check for the availability of the selected object)
@@ -424,13 +592,18 @@ def launch_window(lang: str):
                                 limit_to_vis, normalize_at_550nm, light_theme, lang
                             )
 
-                    # Update synthetic photometry output
-                    if (event in tab1_update_gui_events or event == 'tab1_in_filter') and tab1_spectrum is not None:
-                        tab1_value, tab1_std = ac.get_photometry(tab1_spectrum, get_filter(values['tab1_in_filter']))
-                        if tab1_std is None:
-                            window['tab1_convolved'].update(sigfig_round(tab1_value, rounding, warn=False))
+                    # Update synthetic photometry output using the applied Filter ID
+                    if (event in tab1_update_gui_events or event == 'tab1_apply_filter') and tab1_spectrum is not None:
+                        try:
+                            tab1_filter = get_filter(tab1_filter_id)
+                        except (FilterNotFoundError, ValueError, OSError):
+                            window['tab1_convolved'].update('')
                         else:
-                            window['tab1_convolved'].update(sigfig_round(tab1_value, uncertainty=tab1_std, warn=False))
+                            tab1_value, tab1_std = ac.get_photometry(tab1_spectrum, tab1_filter)
+                            if tab1_std is None:
+                                window['tab1_convolved'].update(sigfig_round(tab1_value, rounding, warn=False))
+                            else:
+                                window['tab1_convolved'].update(sigfig_round(tab1_value, uncertainty=tab1_std, warn=False))
 
 
                 if event in ('tab1_tag_filter', 'tab1_searched'):
@@ -531,32 +704,24 @@ def launch_window(lang: str):
                         window['tab2_path'].update(visible=tab2_single_file_flag)
                         window['tab2_path_text'].update(visible=tab2_single_file_flag)
 
-                    if event.startswith('tab2_filter') or event in ('-typeImage-', '-typeImageRGB-', '-typeImageCube-'):
-                        # Updates the list of filters and generates the checklist of valid inputs
-                        # Changing the image type changes the `tab2_vis` and, consequently, the filter list
+                    if event == 'tab2_apply_filters':
+                        # Explicitly apply the typed Filter IDs / wavelengths
                         tab2_filters_old = tab2_filters
-                        tab2_filters = []
                         tab2_filters_checklist_old = tab2_filters_checklist
-                        tab2_filters_checklist = np.zeros(tab2_num, dtype='bool')
-                        for i in range(tab2_vis):
-                            tab2_filter_name = values[f'tab2_filter{i}']
-                            if len(tab2_filter_name) > 2:
-                                # Starting with an input length of 3 because:
-                                # - Assuming that no filter names are so short
-                                # - The wavelength input is always more than three digits
-                                try:
-                                    tab2_filter = get_filter(tab2_filter_name)
-                                    tab2_filters.append(tab2_filter)
-                                    tab2_filters_checklist[i] = True
-                                except FilterNotFoundError:
-                                    pass
-                        # To not update the plot when the input is less than three digits or causes an error
+                        tab2_filters, tab2_filters_checklist = parse_tab2_filters(values)
                         tab2_filters_were_updated = not (
                             np.array_equal(tab2_filters_checklist_old, tab2_filters_checklist) and tab2_filters_old == tab2_filters
                         )
 
                     # Image processing
                     elif event in ('tab2_preview_button', 'tab2_folder'):
+                        # Use the current field contents even if "Apply filters" was not clicked
+                        tab2_filters_old = tab2_filters
+                        tab2_filters_checklist_old = tab2_filters_checklist
+                        tab2_filters, tab2_filters_checklist = parse_tab2_filters(values)
+                        tab2_filters_were_updated = not (
+                            np.array_equal(tab2_filters_checklist_old, tab2_filters_checklist) and tab2_filters_old == tab2_filters
+                        )
                         # Reading files and formulas to evaluate
                         tab2_files = []
                         tab2_formulas = []
@@ -712,6 +877,42 @@ def launch_window(lang: str):
                             window0.ReturnValuesDictionary['-currentTab-'],
                             limit_to_vis, normalize_at_550nm, light_theme, lang
                         )
+
+            # ------------ Events in the tab "Filter catalog" ------------
+
+            elif values['-currentTab-'] == 'tab4':
+
+                if event == 'tab4_facility':
+                    selection = values['tab4_facility']
+                    tab4_facility = selection[0] if selection else ''
+                    tab4_instrument = tab4_band = ''
+                    tab4_filter_id = ''
+                    instruments = tuple(tab4_catalog.get(tab4_facility, {}))
+                    window['tab4_instrument'].update(values=instruments)
+                    window['tab4_band'].update(values=())
+                    window['tab4_filter_id'].update('')
+                    tab4_update_plot(lang)
+                    if tab4_facility:
+                        request_catalog('instruments', tab4_facility)
+
+                elif event == 'tab4_instrument':
+                    selection = values['tab4_instrument']
+                    tab4_instrument = selection[0] if selection else ''
+                    tab4_band = ''
+                    tab4_filter_id = ''
+                    bands = tab4_catalog.get(tab4_facility, {}).get(tab4_instrument, ())
+                    window['tab4_band'].update(values=bands)
+                    window['tab4_filter_id'].update('')
+                    tab4_update_plot(lang)
+                    if tab4_facility and tab4_instrument:
+                        request_catalog('bands', tab4_facility, tab4_instrument)
+
+                elif event == 'tab4_band':
+                    selection = values['tab4_band']
+                    tab4_band = selection[0] if selection else ''
+                    tab4_filter_id = fc.compose_filter_id(tab4_facility, tab4_instrument, tab4_band)
+                    window['tab4_filter_id'].update(tab4_filter_id)
+                    tab4_update_plot(lang)
 
             # A transient current spectrum must not outlive the tab switch.
             if event == '-currentTab-':

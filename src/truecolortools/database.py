@@ -1,5 +1,5 @@
 """
-Support of the database of JSON5 files and filters profiles.
+Support of the JSON5 database of spectra.
 Describes the object name data storage class.
 """
 
@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from traceback import format_exc
 
-import astrocolor as ac
 from json5 import load as json5load
 
 import truecolortools.auxiliary as aux
@@ -278,26 +277,3 @@ def notes_list(obj_names: list[ObjectName], lang: str) -> list[str]:
         if note and note not in notes:
             notes.append(note)
     return notes
-
-
-# Support of the filters database provided by Filter Profile Service
-# http://svo2.cab.inta-csic.es/svo/theory/fps3/index.php
-
-def list_filters() -> tuple[str, ...]:
-    """
-    Returns filter identifiers available locally.
-
-    AstroColor searches bundled, cached and custom folders in that order.
-    Profiles that are not present locally are downloaded from SVO FPS on the
-    first `Filter.get()` call, so they cannot be listed in advance.
-    """
-    filter_ids: set[str] = set()
-    folders = [ac.Config.get_bundled_filters_folder(), ac.Config.get_cached_filters_folder()]
-    custom = ac.Config.get_custom_filters_folder()
-    if custom is not None:
-        folders.append(custom)
-    for folder in folders:
-        for path in folder.glob('*/*'):
-            if path.is_file():
-                filter_ids.add(f'{path.parent.name}/{path.stem}')
-    return tuple(sorted(filter_ids))

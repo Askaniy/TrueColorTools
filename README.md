@@ -50,13 +50,17 @@ Interaction with TrueColorTools is implied through the GUI. Advanced Python user
 
 If you are running the GUI from the command line, you can set the startup language <!--- and CLI verbosity level--> (run with `--help` for details). Bundled and custom filter profiles work offline. Profiles not yet cached are downloaded from SVO FPS on first use; this requires an Internet connection.
 
-Program interface is functionally divided into tabs: *Database viewer*, *Image processing* and *Blackbody & Redshifts*. Color output formatting, often common to tabs, is located in the sidebar settings.
+Filter profiles are identified by SVO FPS IDs of the form `Facility/Instrument.Band`, for example `Generic/Bessell.V`. Use the fourth tab, **Filter catalog**, to select a facility, instrument and band, then copy the compound filter ID from the output field and paste it into the filter field of the tab you are working with.
+
+Program interface is functionally divided into tabs: *Database viewer*, *Image processing*, *Blackbody & Redshifts* and *Filter catalog*. Color output formatting, often common to tabs, is located in the sidebar settings.
 
 The **Database viewer** tab provides access to the spectra database and allows you to calculate a color with the selected settings by simply clicking on an object. It is possible to plot one or more spectra from the database in a pop-up window. You can process the colors of an entire category at once and get the output in text form or as a graphical table ([examples](tables/)).
 
 The **Image processing** tab accepts regular images, a series of black and white images, or a spectral cube as input. Using the wavelength information, the image is "re-shot" in true color. The internal operations are similar to reconstructing the spectrum for each pixel, but use efficient operations on arrays.
 
 The **Blackbody & Redshifts** tab calculates the influence of physical phenomena on color. Based on the blackbody spectrum, the program displays the color and brightness changes due to Doppler and gravitational redshifts. Surface brightness is tied to the `Maximize brightness` checkbox, otherwise can be adjusted with the slider.
+
+The **Filter catalog** tab lists the facilities, instruments and bands known to AstroColor. Choose an entry in each of the three columns; the full filter ID is composed below them. Copy this ID and paste it into a filter field of the *Database viewer* or *Image processing* tab. Local, cached and custom profiles are shown immediately; SVO FPS facilities are added in the background when the service is available.
 
 ### Features
 - Tag system: Any spectrum in the database can be assigned any set of tags. They form lists of categories for the *Database viewer* tab, which makes working with the database easier.
@@ -134,7 +138,7 @@ TCT uses filter sensitivity profiles for accurate spectrum restoration. AstroCol
 2. `cached_filters/`, populated automatically from the [SVO Filter Profile Service](http://svo2.cab.inta-csic.es/svo/theory/fps3/index.php);
 3. `custom_filters/`, for profiles that are not available in SVO FPS (these are maintained in this repository).
 
-A profile is identified as `Group/Name.Filter`, for example `Generic/Bessell.V`. The folder layout mirrors that identifier: `custom_filters/Group/Name.Filter.datA`. An extension can specify the wavelength unit (`A` for ångströms, `U` for micrometers) and detector type (`P` for photon counting, `J` for energy per frequency). Profiles downloaded from SVO FPS are cached locally, so they are read from disk on subsequent launches.
+A profile is identified as `Facility/Instrument.Band`, for example `Generic/Bessell.V`. Use the **Filter catalog** tab to browse the available IDs and copy the compound one. The folder layout mirrors that identifier: `custom_filters/Facility/Instrument.Band.datA`. An extension can specify the wavelength unit (`A` for ångströms, `U` for micrometers) and detector type (`P` for photon counting, `J` for energy per frequency). Profiles downloaded from SVO FPS are cached locally, so they are read from disk on subsequent launches.
 
 Short help on the UBVRI photometric system implementations:
 - `Generic/Johnson` takes into account the sensitivity of photomultiplier tubes, mostly affected on R and I bands. Use **only** if the measurements were actually taken on a PMT.
