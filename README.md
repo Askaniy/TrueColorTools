@@ -48,7 +48,7 @@ Interpolation is not used to reconstruct the spectrum from the photometry becaus
 
 Interaction with TrueColorTools is implied through the GUI. Advanced Python users should use `astrocolor` as the spectral processing library; TCT's `core.py` is now a thin database/file adapter (`DatabaseEntry`, `read_spectrum_file`, `get_filter`) rather than a second spectral library.
 
-If you are running the GUI from the command line, you can set the startup language <!--- and CLI verbosity level--> (run with `--help` for details). Bundled and custom filter profiles work offline. Profiles not yet cached are downloaded from SVO FPS on first use; this requires an Internet connection.
+If you are running the GUI from the command line, you can set the startup language with `--lang` (for example, `uv run runTCT.py --lang de`); run `--help` to see the current list. Bundled and custom filter profiles work offline. Profiles not yet cached are downloaded from SVO FPS on first use; this requires an Internet connection.
 
 Filter profiles are identified by SVO FPS IDs of the form `Facility/Instrument.Band`, for example `Generic/Bessell.V`. Use the fourth tab, **Filter catalog**, to select a facility, instrument and band, then copy the compound filter ID from the output field and paste it into the filter field of the tab you are working with.
 
@@ -65,7 +65,7 @@ The **Filter catalog** tab lists the facilities, instruments and bands known to 
 ### Features
 - Tag system: Any spectrum in the database can be assigned any set of tags. They form lists of categories for the *Database viewer* tab, which makes working with the database easier.
 - Reference system: Each object in the database can be easily linked to one or more data sources by its short name. You can see the list in `Menu`→`References`.
-- Multilingual support: The language can be changed from the top menu at runtime. TCT supports English, German and Russian. If you want to add support for your language, you can do it similar to [`strings.py`](src/truecolortools/strings.py) and make a commit or contact me.
+- Multilingual support: The language can be changed from the top menu at runtime. TCT supports English, German, Russian and Arabic. If you want to add support for your language, you can do it similar to [`strings.py`](src/truecolortools/strings.py) and make a commit or contact me.
 
 
 ## Databases
@@ -151,6 +151,9 @@ Short help on the UBVRI photometric system implementations:
 My thanks to *arbodox* for the creation of the project logo.
 Thanks to *SevenSpheres* for the Windows releases compilation.
 Thanks to the Celestia community for the support.
+
+Original translators: FarGetaNik (German), Omarius257 (Arabic).
+
 
 This research has made use of:
 - [Spanish Virtual Observatory](https://svo.cab.inta-csic.es) project funded by MCIN/AEI/10.13039/501100011033/ through grant PID2020-112949GB-I00
