@@ -12,9 +12,9 @@ from truecolortools.main import compose_plot_data
 
 
 def test_spectral_objects_are_hashable():
-    spectrum = ac.sun_calspec
+    spectrum = ac.get_standard_spectrum('Sun')
     photometry = ac.Photospectrum(ac.FilterSet.get('Generic/Bessell.V'), [1.])
-    assert hash(spectrum) == hash(ac.sun_calspec)
+    assert hash(spectrum) == hash(ac.get_standard_spectrum('Sun'))
     assert hash(photometry) == hash(ac.Photospectrum(ac.FilterSet.get('Generic/Bessell.V'), [1.]))
     pinned = {spectrum: '#ffffff', photometry: '#000000'}
     assert spectrum in pinned
@@ -23,11 +23,11 @@ def test_spectral_objects_are_hashable():
 
 def test_photometry_uses_astrocolor():
     v_filter = core.get_filter('Generic/Bessell.V')
-    value, _ = ac.get_photometry(ac.sun_calspec, v_filter)
+    value, _ = ac.get_photometry(ac.get_standard_spectrum('Sun'), v_filter)
     assert value > 0
     np.testing.assert_allclose(
         value,
-        ac.get_photometry(ac.sun_calspec * 2, v_filter)[0] / 2,
+        ac.get_photometry(ac.get_standard_spectrum('Sun') * 2, v_filter)[0] / 2,
     )
 
 
@@ -41,7 +41,7 @@ def test_spectrometry_of_flat_spectrum():
 
 
 def test_color_pipeline():
-    color = ac.ColorPoint.from_spectral_data(ac.sun_calspec)
+    color = ac.ColorPoint.from_spectral_data(ac.get_standard_spectrum('Sun', 'CALSPEC'))
     srgb = ac.ColorSystem('sRGB', 'Illuminant E')
     converted = color.to_color_system(srgb)
     settings = ac.DisplaySettings(
@@ -68,7 +68,7 @@ def test_color_image_png_bytes():
 
 
 def test_plot_spectra(tmp_path: Path):
-    spectrum = ac.sun_calspec
+    spectrum = ac.get_standard_spectrum('Sun', 'CALSPEC')
     fig = pl.plot_spectra(
         {spectrum: '#ffffff'}, False, False, False, 'en', (3, 2), 70
     )
@@ -92,7 +92,7 @@ def test_plot_filters():
 
 
 def test_blackbody_is_not_plotted_as_pinned_on_other_tab():
-    database_spectrum = ac.sun_calspec
+    database_spectrum = ac.get_standard_spectrum('Sun', 'CALSPEC')
     blackbody = core.blackbody_spectrum(ac.visible_range, 3000)
     tab1_item = (database_spectrum, '#111111')
     tab3_item = (blackbody, '#222222')

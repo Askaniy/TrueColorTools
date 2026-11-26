@@ -70,7 +70,9 @@ def plot_spectra(
         ax.set_xlabel(tr.xaxis_text[lang])
         ax.set_ylabel(tr.yaxis_text[lang])
         not_empty = bool(dict_to_plot)
-        spectra: list[Any] = []
+        # Each entry keeps the plotted curve, the source photometry (if any)
+        # and the normalization factor applied to both of them.
+        spectra: list[tuple[ac.Spectrum, ac.Photospectrum | None, float]] = []
         # Determining the scale for CMFs in the background
         if not_empty:
             max_y = []
@@ -79,9 +81,18 @@ def plot_spectra(
                     spectrum, ac.visible_range, strictly=limit_to_vis
                 )
                 resolved = cast(ac.Spectrum, resolved)
+                scale = 1.
                 if normalize_at_550nm:
-                    resolved = cast(ac.Spectrum, ac.scale_to_match_value(resolved, 550))
-                spectra.append(resolved)
+                    value_550, _ = ac.get_photometry(
+                        resolved, ac.Filter.monochromatic(550)
+                    )
+                    if value_550 > 0:
+                        scale = 1. / value_550
+                        resolved = cast(ac.Spectrum, resolved * scale)
+                photometry = (
+                    spectrum if isinstance(spectrum, ac.Photospectrum) else None
+                )
+                spectra.append((resolved, photometry, scale))
                 max_y.append(resolved.spectral_dist.max())
             k = max(max_y) / ac.xyz_cmf[2].spectral_dist.max()
         else:
@@ -91,20 +102,20 @@ def plot_spectra(
             ax.plot(cmf.wavelength_nm, cmf.spectral_dist * k, color=rgb_muted[i])
         # Plotting the spectra
         if not_empty:
-            for spectrum, color in zip(spectra, dict_to_plot.values()):
+            for (spectrum, photometry, scale), color in zip(spectra, dict_to_plot.values()):
                 ax.plot(
                     spectrum.wavelength_nm,
                     spectrum.spectral_dist,
                     label=_display_name(spectrum.name, lang),
                     color=color,
                 )
-                photospectral_obj = getattr(spectrum, 'photospectral_obj', None)
-                if photospectral_obj is not None:
+                if photometry is not None:
+                    standard_deviation = photometry.standard_deviation
                     ax.errorbar(
-                        x=photospectral_obj.filter_set.mean_nm(),
-                        y=photospectral_obj.spectral_dist,
-                        xerr=photospectral_obj.filter_set.std_of_nm(),
-                        yerr=photospectral_obj.standard_deviation,
+                        x=photometry.filter_set.mean_nm(),
+                        y=photometry.spectral_dist * scale,
+                        xerr=photometry.filter_set.std_of_nm(),
+                        yerr=None if standard_deviation is None else standard_deviation * scale,
                         fmt='o', color=errorbar_color
                     )
                 if spectrum.standard_deviation is not None:

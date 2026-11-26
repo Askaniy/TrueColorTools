@@ -160,7 +160,7 @@ def blackbody_spectrum(
     converted to `ObjectName` because TCT's GUI translates object names.
     """
     spectrum = ac.get_spectrometry(
-        ac.BlackBodyModel(temperature, velocity, vII),
+        ac.physical_models.BlackBodyModel(temperature, velocity, vII),
         wavelength_nm,
         strictly=True,
     )
@@ -171,7 +171,7 @@ def blackbody_spectrum(
 
 # Solar normalization used by the "multiply by the Sun" GUI mode.
 sun_norm = ac.scale_to_match_value(
-    ac.sun_calspec,
+    ac.get_standard_spectrum('Sun'),
     ac.Filter.get('Generic/Bessell.V'),
 )
 
