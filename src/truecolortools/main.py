@@ -332,7 +332,7 @@ def launch_window(lang: str):
             plot_current = True
             if not window1:
                 window1 = sg.Window(
-                    tr.spectral_plot[lang], gui.generate_plot_layout(lang, spectra_plot_size, limit_to_vis, normalize_at_550nm, light_theme), icon=icon,
+                    tr.plot_window_title[lang], gui.generate_plot_layout(lang, spectra_plot_size, limit_to_vis, normalize_at_550nm, light_theme), icon=icon,
                     finalize=True, element_justification='center'
                 )
             else:

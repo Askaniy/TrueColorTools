@@ -48,8 +48,6 @@ def generate_plot_layout(lang: str, plot_size: tuple[int, int], limit_to_vis: bo
     """ Window 1 layout generator, the window of plot """
     return [
         [
-            sg.Text(tr.spectral_plot[lang], font=('arial', 16), key='W1_title'),
-            sg.Push(),
             sg.Checkbox(tr.limit_to_vis[lang], default=limit_to_vis, enable_events=True, key='W1_limit_to_vis'),
             sg.Push(),
             sg.Checkbox(tr.normalize[lang], default=normalize_at_550nm, enable_events=True, key='W1_normalize'),
@@ -488,7 +486,7 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     return window
 
 def translate_win1(window: sg.Window, lang: str):
-    window['W1_title'].update(tr.spectral_plot[lang])
+    window.set_title(tr.plot_window_title[lang])
     window['W1_limit_to_vis'].update(text=tr.limit_to_vis[lang])
     window['W1_normalize'].update(text=tr.normalize[lang])
     window['W1_light_theme'].update(text=tr.light_theme[lang])

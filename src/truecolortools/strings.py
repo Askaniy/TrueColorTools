@@ -647,12 +647,18 @@ gui_up_to_date = {
 svo_fps_full_name = 'Spanish Virtual Observatory Filter Profile Service'
 
 # Plots
-spectral_plot = {
-    'en': 'Energy spectral density / albedo',
-    'ru': 'Спектральная плотность энергии / альбедо',
-    'de': 'Spektrale Energiedichte / Albedo',
-    'ar': 'الكثافة الطيفية للطاقة / العاكسية'
+plot_window_title = {
+    'en': 'Spectral plot',
+    'ru': 'Спектральный график',
+    'de': 'Spektraldiagramm',
+    'ar': 'مخطط طيفي'
 }
+#spectral_plot = {
+#    'en': 'Energy spectral density / albedo',
+#    'ru': 'Спектральная плотность энергии / альбедо',
+#    'de': 'Spektrale Energiedichte / Albedo',
+#    'ar': 'الكثافة الطيفية للطاقة / العاكسية'
+#}
 limit_to_vis = {
     'en': 'Limit to visible range',
     'ru': 'Только видимый диапазон',
@@ -678,10 +684,10 @@ xaxis_text = {
     'ar': 'الطول الموجي، نم'
 }
 yaxis_text = {
-    'en': 'Spectral density',
-    'ru': 'Спектральная плотность',
-    'de': 'Spektraldichte',
-    'ar': 'الكثافة الطيفية'
+    'en': 'Spectral distribution',
+    'ru': 'Спектральное распределение',
+    'de': 'Spektrale Verteilung',
+    'ar': 'التوزيع الطيفي'
 }
 
 
