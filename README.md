@@ -75,11 +75,11 @@ The JSON5-formatted database stores two types of data: references and (photo)spe
 
 The object name may contain formatting indicators for the GUI and the color table, the template is `(index) name: note (info) | reference`. The contents of the brackets are placed in the upper left corner; colon followed by a note; what appears after a vertical bar is reference(s) and is placed in the upper right corner. The naming conventions in the GUI may vary and try to follow naming standards in astronomy.
 
-The brightness scale is not strictly tied to physical quantities. Using one of the logical albedo keys (`is_geometric_albedo`, `is_spherical_albedo`, `is_albedo`), you can indicate that the appropriate spectrum is scaled and the brightness should be treated as reflectance factor. You can also tell the program to scale the spectrum by albedo in a band through the following keys: `geometric_albedo`, `spherical_albedo`, `albedo`.
+The brightness scale is not strictly tied to physical quantities. The albedo-type keys (`is_geometric_albedo`, `is_spherical_albedo`, `is_albedo`) mark the spectrum as an albedo, so its brightness is treated as a reflectance factor. Alternatively, `geometric_albedo`, `spherical_albedo` or `albedo` scale the spectrum to a known albedo in a band.
 
-Geometric albedo is a reflection coefficient at the zero phase angle (normal albedo is now not distinguished from geometric albedo). It is usually brighter than the spherical albedo, the ratio of all incident light to all reflected light. If one is not specified in the database or can't be calculated from the phase function, TCT uses a [theoretical model](https://ui.adsabs.harvard.edu/abs/2019A%26A...626A..87S/abstract) to convert one to the other for the appropriate brightness display mode. If no albedo is specified, the object will not be displayed in albedo modes (exception for the `star` tag). The `albedo` key indicates both albedos at once, but it is not recommended.
+Geometric albedo is a reflection coefficient at the zero phase angle (normal albedo is now not distinguished from geometric albedo). It is usually brighter than the spherical albedo, which is the fraction of incident light that is reflected. If one is not specified in the database or can't be calculated from the phase function, TCT uses a [theoretical model](https://ui.adsabs.harvard.edu/abs/2019A%26A...626A..87S/abstract) to convert one to the other for the appropriate brightness display mode. If no albedo is specified, the object is not shown in albedo modes (except for objects tagged `star`). The `albedo` key indicates both albedos at once, but it is not recommended.
 
-Phase functions are used to calculate phase integral, which is used to convert between spherical and geometric albedo. The name and function parameters are stored as `[name, {param1: value1, ...}]`, each value can go with uncertainty. `Hapke` model also calculates albedo, therefore `[filter/nm, name, params]` format is supported to indicate reference spectral range (it will have no effect for other models).
+Phase functions determine the phase integral, which converts between spherical and geometric albedo. A phase function is stored as `[name, {param1: value1, …}]`; each parameter may include an uncertainty. The `Hapke` model also calculates albedo, so `[filter/nm, name, params]` is supported to set the reference spectral range (other models ignore it).
 
 The following phase functions are supported:
 - `phase coefficient`: requires `beta`, the logarithmic slope parameter;
@@ -88,41 +88,41 @@ The following phase functions are supported:
 - `HG1G2`: requires `G_1` and `G_2` (`H` is optional), see [Muinonen et al. 2010](https://ui.adsabs.harvard.edu/abs/2010Icar..209..542M/abstract);
 - `Hapke`: requires `w`, `bo`, `h`, `b`, `c` and `theta`, see [Hapke, B. 1984](https://www.sciencedirect.com/science/article/abs/pii/001910358490054X).
 
-For photometry, it is necessary to specify calibration spectrum if it's not an equal-energy irradiance density by wavelengths ([this link](https://hst-docs.stsci.edu/acsdhb/chapter-5-acs-data-analysis/5-1-photometry#id-5.1Photometry-5.1.15.1.1PhotometricSystems,Units,andZeropoints) may help). Typically you need to specify `calibration_system: 'AB'` when working with Sloan filters (u, g, r, i, z) and `calibration_system: 'Vega'` for all other cases. For absolute magnitudes, use `is_reflecting_sunlight: false`.
+For photometry, set `calibration_system` unless the calibration spectrum is flat in energy per wavelength ([this link](https://hst-docs.stsci.edu/acsdhb/chapter-5-acs-data-analysis/5-1-photometry#id-5.1Photometry-5.1.15.1.1PhotometricSystems,Units,andZeropoints) may help): use `'AB'` for AB-calibrated photometry (for example, Sloan u, g, r, i, z) and `'Vega'` for Vega-based systems. For absolute magnitudes, set `is_reflecting_sunlight: false`.
 
-Supported input keys of a database unit:
-- `tags` (list): strings categorizing the spectral data, optional
-- `wavelength_nm` (list): list of wavelengths in nanometers
-- `spectral_dist` (list): same-size list of "brightness" in energy spectral density per wavelength units
-- `magnitudes` (list): same-size list of magnitudes
-- `uncertainty` (list/number): same-size list of standard deviations (or a common uncertainty)
-- `wavelength_range` (dict): sets the wavelength grid in the format `{start: …, stop: …, step: …}`
-- `spectral_slope` (dict): sets the grid in the format `{start: …, stop: …, power/percent_per_100nm: …}`
-- `file` (str): path to a text or FITS file, recommended placing in `spectra` or `spectra_extras` folder
-- `file_geometric`, `file_spherical` (str): paths to separate geometric and spherical albedo spectra
-- `filters` (list): list of filter identifiers known to AstroColor/SVO FPS (can be mixed with nm values)
-- `filter_set` (str): can be used to avoid repeating the name of the photometric system or instrument
-- `color_indices` (list): dictionary of color indices, formatted `{'filter1-filter2': …, …}`
-- `calibration_system` (str): `Vega` or `AB` filters zero points calibration, `ST` is assumed by default
-- `geometric_albedo` (list): scales the data to geometric albedo spectrum, syntax is `[filter/nm, value]`
-- `spherical_albedo` (list): scales the data to spherical albedo spectrum, syntax is `[filter/nm, value]`
-- `albedo` (list): scales the data to both geom. and sphe. albedo spectra, syntax is `[filter/nm, value]`
-- `bond_albedo` (number): scales the data to spherical albedo spectrum using known Solar spectrum
-- `phase_integral` (number/list): transition factor from geometric albedo to spherical albedo
-- `phase_function` (list): phase function name and its parameters to compute phase integral
-- `sd_geometric`, `sd_spherical` (list): specifying unique spectra for different albedos
-- `std_geometric`, `std_spherical` (list/number): corresponding standard deviations or a common value
-- `is_geometric_albedo` (bool): `true` to interpret the data as a geometric albedo spectrum
-- `is_spherical_albedo` (bool): `true` to interpret the data as a spherical albedo spectrum
-- `is_albedo` (bool): `true` to interpret the data as a both geom. and sphe. albedo spectra
-- `is_reflecting_sunlight` (bool): `true` to divide the data by the reflected Solar spectrum
-- `is_emission_spectrum` (bool): `true` to interpret the data points as spectral lines
-- `is_emissive` (bool): `true` not expect albedo data and always render in the chromaticity mode
-- `is_photon_counter` (bool): `true` to convert the photon spectral density into the energy sp. density
+Supported input keys of a database unit. The entry name is the JSON5 key, not an input field; the types below are JSON5 types.
+- `tags` (list): category strings used by the GUI to group and filter the entry; optional.
+- `wavelength_nm` (list): wavelengths in nanometers.
+- `spectral_dist` (list): brightness values in energy spectral density per wavelength, one per wavelength or filter; items may be `[value, std]` pairs.
+- `magnitudes` (list): magnitudes, one per wavelength or filter; items may be `[value, std]` pairs.
+- `uncertainty` (number or list): common or per-point standard deviations for `spectral_dist` or `magnitudes`.
+- `nm_range` (dict): wavelength grid as `{start: …, stop: …, step: …}` in nanometers.
+- `spectral_slope` (dict): spectral slope `{start: …, stop: …, power/percent_per_100nm: …}` that defines the grid and brightness; values may include uncertainties.
+- `file` (str): path to a text or FITS spectrum file, preferably under `spectra` or `spectra_extras`.
+- `file_geometric`, `file_spherical` (str): paths to separate geometric and spherical albedo spectra; when both are present, they share one wavelength axis.
+- `filters` (list): filter names known to AstroColor/SVO FPS or wavelengths in nm for monochromatic filters; both forms may be mixed.
+- `filter_set` (str): common prefix for filter names in `filters`, usually the photometric system or instrument.
+- `color_indices` (dict): color indices as `{'filter1-filter2': value, …}`; values may be `[value, std]` pairs.
+- `calibration_system` (str): `'Vega'` or `'AB'` zero-point calibration; when omitted, the `ST` energy-density scale is assumed.
+- `geometric_albedo` (list): geometric albedo constraint as `[filter_or_nm, value]`, used to scale the geometric albedo spectrum.
+- `spherical_albedo` (list): spherical albedo constraint as `[filter_or_nm, value]`, used to scale the spherical albedo spectrum.
+- `albedo` (list): common geometric and spherical albedo constraint as `[filter_or_nm, value]`.
+- `bond_albedo` (number or list): bolometric Bond albedo constraint as `value` or `[value, std]`; the spherical albedo is scaled to it by the Solar spectrum.
+- `phase_integral` (number or list): phase integral as `value` or `[value, std]`, converting geometric albedo to spherical albedo.
+- `phase_function` (list): phase function as `[name, {param: value, …}]`, used to compute the phase integral.
+- `sd_geometric`, `sd_spherical` (list): separate geometric and spherical albedo spectra; items may be `[value, std]` pairs.
+- `std_geometric`, `std_spherical` (number or list): uncertainties for `sd_geometric` and `sd_spherical`, common or per-point.
+- `is_geometric_albedo` (bool): treat the input spectrum as geometric albedo.
+- `is_spherical_albedo` (bool): treat the input spectrum as spherical albedo.
+- `is_albedo` (bool): treat the input spectrum as both geometric and spherical albedo.
+- `is_reflecting_sunlight` (bool): divide the data by the normalized Solar spectrum.
+- `is_emission_spectrum` (bool): treat the input points as spectral lines.
+- `is_emissive` (bool): treat the data as emissive, without albedo scaling; render it in chromaticity mode.
+- `is_photon_counter` (bool): convert photon spectral density to energy spectral density.
 
-Standard deviations are syntactically supported (but not always processed). Any brightness value in any of the data types can be replaced by a corresponding list of `[value, std]` (or `[value, +std, -std]` for asymmetric standard deviation).
+Standard deviations may be given as `[value, std]` or `[value, +std, -std]` for an asymmetric deviation.
 
-You can store the file with the spectrum outside of JSON5, and include a link in it. Text (`*.txt`, `*.dat`) and FITS (`*.fits`, `*.fit`) formats are supported for external files. A text file must contain at least wavelengths in the first column, irradiance in the second column, and optionally standard deviations in the third column and a mask in the fourth column ("good" rows in SMASS data marked with "1"). Data is assumed to be in the second HDU in FITS files. If you have problems reading FITS, contact me, I'll improve the parsing of the provided example.
+A spectrum may be stored outside JSON5 and referenced by the `file` key; albedo spectra are referenced by `file_geometric` and `file_spherical`. Text (`*.txt`, `*.dat`) and FITS (`*.fits`, `*.fit`) files are supported. A text file must contain at least wavelengths in the first column and irradiance in the second; the third column may contain standard deviations and the fourth may contain a mask (`1` marks good rows in SMASS data). FITS data are read from the second HDU. If a FITS file fails to load, contact me with the example.
 
 As in JSON5, the default wavelengths for external files are in nanometers and the spectrum is in energy density. For FITS files, TCT attempt to determine the wavelength unit from internal data. You can also force the data type by using letters in the file extension (`.txt` for example):
 - `.txtN` for nanometers (by default), `.txtA` for ångströms, `.txtU` for micrometers;
