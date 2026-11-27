@@ -665,10 +665,8 @@
     ],
     'Jupiter | Li2018': {
         tags: ['featured', 'Solar System/Jovian system', 'planetary body/planet/Jupiter'],
-        file: 'spectra/files/Li2018/Jupiter_Geom.txt', // Fig. 3a
-        // file: 'spectra/files/Li2018/Jupiter_Bond.txt', // Fig. 3b // Uncomment when geometric/spherical spectral files are supported
-        is_geometric_albedo: true,
-        spherical_albedo: [678, [0.797, 0.069]], // Results section
+        file_geometric: 'spectra/files/Li2018/Jupiter_Geom.txt', // Fig. 3a
+        file_spherical: 'spectra/files/Li2018/Jupiter_Bond.txt', // Fig. 3b
     },
     'Jupiter | Karkoschka1998, Payne2025, Li2018': { // is Karkoschka1998 in visible range
         tags: ['Solar System/Jovian system', 'planetary body/planet/Jupiter'],

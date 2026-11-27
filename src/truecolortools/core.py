@@ -91,6 +91,47 @@ def _limit_content_wavelengths(data: dict[str, Any]) -> None:
             data[key] = {**grid, 'stop': TCT_MAX_WAVELENGTH_NM}
 
 
+def _common_wavelength_grid(spectra: list[ac.Spectrum]) -> npt.NDArray[np.integer]:
+    """
+    Returns the common part of the 5-nm grids of several spectra.
+
+    Separate albedo files may cover slightly different ranges (for example,
+    one ends at 2985 nm and the other at 3000 nm after TCT's wavelength cap).
+    AstroColor accepts one wavelength axis for both albedo arrays, so the
+    files must be truncated to their overlap before being passed to it.
+    """
+    start = max(float(spectrum.wavelength_nm[0]) for spectrum in spectra)
+    stop = min(float(spectrum.wavelength_nm[-1]) for spectrum in spectra)
+    if start > stop:
+        raise ValueError('Albedo spectra do not overlap in wavelength.')
+    grid = spectra[0].wavelength_nm
+    return grid[(grid >= start) & (grid <= stop)]
+
+
+def _resample_spectrum_values(
+    spectrum: ac.Spectrum,
+    wavelength_nm: npt.ArrayLike,
+) -> tuple[npt.NDArray[np.floating], npt.NDArray[np.floating] | None]:
+    """
+    Returns spectral values and standard deviations sampled at `wavelength_nm`.
+
+    `read_spectrum_file` always returns a uniform 5-nm AstroColor grid, so
+    only an explicit database grid can request off-grid points. Points beyond
+    the file range are filled with its edge values.
+    """
+    target = np.asarray(wavelength_nm, dtype=float)
+    standard_deviation = None if spectrum.standard_deviation is None else np.interp(
+        target,
+        spectrum.wavelength_nm,
+        spectrum.standard_deviation,
+    )
+    return np.interp(
+        target,
+        spectrum.wavelength_nm,
+        spectrum.spectral_dist,
+    ), standard_deviation
+
+
 def get_filter(name: str | float) -> ac.Filter:
     """
     Returns a filter profile by SVO FPS identifier or by wavelength in nm.
@@ -231,24 +272,37 @@ class DatabaseEntry:
             if spectrum.standard_deviation is not None:
                 data['uncertainty'] = spectrum.standard_deviation
 
+        albedo_spectra: dict[str, tuple[str, ac.Spectrum]] = {}
         for file_key, value_key, std_key in (
             ('file_geometric', 'sd_geometric', 'std_geometric'),
             ('file_spherical', 'sd_spherical', 'std_spherical'),
         ):
-            file = data.pop(file_key, None)
-            if not file:
-                continue
-            spectrum = read_spectrum_file(file, name=file)
-            data[value_key] = spectrum.spectral_dist
-            if std_key not in data and spectrum.standard_deviation is not None:
-                data[std_key] = spectrum.standard_deviation
-            # A standalone albedo file also defines the spectral grid when
-            # the entry has no primary spectrum or filter list of its own.
-            if not any(
-                key in data
-                for key in ('wavelength_nm', 'nm_range', 'spectral_slope', 'filters', 'color_indices')
-            ):
-                data['wavelength_nm'] = spectrum.wavelength_nm
+            if file := data.pop(file_key, None):
+                albedo_spectra[value_key] = (std_key, read_spectrum_file(file, name=file))
+
+        if albedo_spectra:
+            if 'wavelength_nm' in data:
+                target_nm = np.asarray(data['wavelength_nm'])
+            elif any(key in data for key in ('filters', 'color_indices', 'nm_range', 'spectral_slope')):
+                # The primary data defines a photometric or generated grid;
+                # keep the old behaviour and let AstroColor interpret the arrays.
+                target_nm = None
+            else:
+                # A standalone albedo file also defines the spectral grid.
+                target_nm = _common_wavelength_grid(
+                    [spectrum for _, spectrum in albedo_spectra.values()]
+                )
+                data['wavelength_nm'] = target_nm
+
+            for value_key, (std_key, spectrum) in albedo_spectra.items():
+                values, standard_deviation = (
+                    (spectrum.spectral_dist, spectrum.standard_deviation)
+                    if target_nm is None
+                    else _resample_spectrum_values(spectrum, target_nm)
+                )
+                data[value_key] = values
+                if std_key not in data and standard_deviation is not None:
+                    data[std_key] = standard_deviation
 
         _limit_content_wavelengths(data)
         return data

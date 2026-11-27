@@ -4044,10 +4044,8 @@
     ],
     '(101955) Bennu | Li2021': {
         tags: ['featured', 'Solar System', 'minor body/asteroid/NEO/Apollo', 'minor body/asteroid/active asteroid', 'spacecraft target/OSIRIS-REx target'],
-        file: 'spectra/files/Li2021/Bennu_Geom.txtU', // Fig. 10b, longitude-latitude scheme (median)
-        // file: 'spectra/files/Li2021/Bennu_Bond.txtU', // Fig. 17e, longitude-latitude scheme (median) // Uncomment when geometric/spherical spectral files are supported
-        is_geometric_albedo: true,
-        spherical_albedo: [550, 0.020],
+        file_geometric: 'spectra/files/Li2021/Bennu_Geom.txtU', // Fig. 10b, longitude-latitude scheme (median)
+        file_spherical: 'spectra/files/Li2021/Bennu_Bond.txtU', // Fig. 17e, longitude-latitude scheme (median)
     },
     'LeCorre2019': [
         'Investigating Surface Color Variegation on Near-Earth Asteroid Bennu Using OSIRIS-REx Mapcam Data',
