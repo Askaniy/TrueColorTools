@@ -17,9 +17,9 @@ TrueColorTools works on Windows and Linux (the GUI library might be unstable on 
 2. Clone the repository or download the archive using the GitHub web interface;
 3. Open the console in the project root folder;
 4. Install the dependencies with `uv sync`;
-5. Execute `uv run runTCT.py`.
+5. Execute `uv run tct`.
 
-For development, install the dev dependencies with `uv sync --group dev`, run the test suite with `uv run pytest`, and run the type checker with `uv run basedpyright`.
+For development, `uv sync --group dev` adds the test and type-checking tools: the suite can be run with `uv run pytest`, types can be checked with `uv run basedpyright`, and startup options such as `--lang de` can be passed to the application.
 
 ### Executable file
 
@@ -27,7 +27,7 @@ An alternative way for Windows 8/10/11. Stable versions are compiled into an exe
 
 1. Go to [the latest release page](https://github.com/Askaniy/TrueColorTools/releases/latest);
 2. Download and unpack the first archive;
-3. Launch the `runTCT.exe`.
+3. Launch the executable from the archive (`runTCT.exe` in current releases).
 
 
 ## How it works?
@@ -48,7 +48,7 @@ Interpolation is not used to reconstruct the spectrum from the photometry becaus
 
 Interaction with TrueColorTools is implied through the GUI. Advanced Python users should use `astrocolor` as the spectral processing library; TCT's `core.py` is now a thin database/file adapter (`DatabaseEntry`, `read_spectrum_file`, `get_filter`) rather than a second spectral library.
 
-If you are running the GUI from the command line, you can set the startup language with `--lang` (for example, `uv run runTCT.py --lang de`); run `--help` to see the current list. Bundled and custom filter profiles work offline. Profiles not yet cached are downloaded from SVO FPS on first use; this requires an Internet connection.
+If you are running the GUI from the command line, you can set the startup language with `--lang` (for example, `uv run tct --lang de`); run `uv run tct --help` to see the current list. Bundled and custom filter profiles work offline. Profiles not yet cached are downloaded from SVO FPS on first use; this requires an Internet connection.
 
 Filter profiles are identified by SVO FPS IDs of the form `Facility/Instrument.Band`, for example `Generic/Bessell.V`. Use the fourth tab, **Filter catalog**, to select a facility, instrument and band, then copy the compound filter ID from the output field and paste it into the filter field of the tab you are working with.
 

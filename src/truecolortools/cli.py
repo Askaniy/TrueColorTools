@@ -1,3 +1,5 @@
+""" Command-line entry point for TrueColorTools. """
+
 from argparse import ArgumentParser
 
 from truecolortools.strings import langs
@@ -18,11 +20,9 @@ def main() -> None:
     args = build_parser().parse_args()
 
     # Import the GUI stack only after parsing, so `--help` stays fast.
-    from truecolortools.core import configure_filter_paths
+    # Importing truecolortools.main configures the local filter folders.
     from truecolortools.main import launch_window
 
-    # AstroColor must search TCT's local filter folders before the GUI starts.
-    configure_filter_paths()
     launch_window(args.lang)
 
 

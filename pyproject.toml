@@ -39,6 +39,9 @@ Repository = "https://github.com/Askaniy/TrueColorTools"
 Issues = "https://github.com/Askaniy/TrueColorTools/issues"
 Changelog = "https://github.com/Askaniy/TrueColorTools/releases"
 
+[project.scripts]
+tct = "truecolortools.cli:main"
+
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
