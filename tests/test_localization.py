@@ -4,6 +4,8 @@ import ast
 from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
+
 import truecolortools.strings as tr
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -92,9 +94,13 @@ def test_nonempty_translations_are_not_empty():
     assert not empty, f'Non-empty English strings have empty translations: {empty}'
 
 
-def test_names_and_notes_have_arabic_translations():
+@pytest.mark.parametrize(
+    ('code', 'language'),
+    [('ar', 'Arabic'), ('ru', 'Russian')],
+)
+def test_names_and_notes_have_arabic_and_russian_translations(code: str, language: str):
     codes = tuple(tr.langs.values())
-    assert 'ar' in codes, 'Arabic is missing from langs'
+    assert code in codes, f'{language} is missing from langs'
 
     missing = {}
     for attribute in ('names', 'notes'):
@@ -102,11 +108,11 @@ def test_names_and_notes_have_arabic_translations():
         missing[attribute] = [
             key
             for key, value in translations.items()
-            if key and value and 'ar' not in value
+            if key and value and code not in value
         ]
 
     problems = {attribute: keys for attribute, keys in missing.items() if keys}
-    assert not problems, f'Object names or notes are missing Arabic translations: {problems}'
+    assert not problems, f'Object names or notes are missing {language} translations: {problems}'
 
 
 def _strings_aliases(tree: ast.AST) -> set[str]:
