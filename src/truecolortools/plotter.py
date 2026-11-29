@@ -78,7 +78,7 @@ def plot_spectra(
             max_y = []
             for spectrum in dict_to_plot:
                 resolved = ac.get_spectrometry(
-                    spectrum, ac.visible_range, strictly=limit_to_vis
+                    spectrum, ac.visible_range, clip=limit_to_vis
                 )
                 resolved = cast(ac.Spectrum, resolved)
                 scale = 1.

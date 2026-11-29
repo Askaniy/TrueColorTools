@@ -9,6 +9,26 @@ color-table renderer.
 from collections.abc import Sequence
 
 import numpy as np
+from sigfig import round as sigfig_round
+
+
+def format_measurement(value: float, error: float | None = None, sigfigs: int = 3) -> str:
+    """
+    Formats a value and its optional uncertainty for a GUI text field.
+
+    `sigfig_round()` chooses the number of decimal places from the uncertainty
+    when it is known. Without a positive uncertainty the value is shown with a
+    fixed number of significant figures, independently of the format color
+    output settings.
+    """
+    value = float(value)
+    if not np.isfinite(value):
+        return '—'
+    if error is not None:
+        error = float(error)
+        if np.isfinite(error) and error > 0:
+            return str(sigfig_round(value, uncertainty=error, warn=False))
+    return str(sigfig_round(value, sigfigs=max(1, sigfigs), warn=False))
 
 
 def export_colors(rgb: tuple) -> str:

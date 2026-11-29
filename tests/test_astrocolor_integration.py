@@ -34,7 +34,7 @@ def test_photometry_uses_astrocolor():
 def test_spectrometry_of_flat_spectrum():
     wavelength_nm = np.arange(500, 701, 5)
     spectrum = ac.Spectrum(wavelength_nm, np.ones_like(wavelength_nm))
-    reconstructed = ac.get_spectrometry(spectrum, ac.visible_range, strictly=True)
+    reconstructed = ac.get_spectrometry(spectrum, ac.visible_range, clip=True)
     assert reconstructed.wavelength_nm[0] == ac.visible_range[0]
     assert reconstructed.wavelength_nm[-1] == ac.visible_range[-1]
     np.testing.assert_allclose(reconstructed.spectral_dist, 1.0)
@@ -49,7 +49,7 @@ def test_color_pipeline():
         gamma_correction=True,
         maximize_brightness=True,
     )
-    rendered = converted.render(settings)
+    rendered, _ = converted.render(settings)
     assert rendered.shape == (3,)
     assert np.all(rendered >= 0)
     assert np.all(rendered <= 1)
@@ -112,6 +112,26 @@ def test_blackbody_is_not_plotted_as_pinned_on_other_tab():
     assert pinned == {blackbody: '#222222'}
 
 
+def _layout_keys(layout: object) -> list[object]:
+    """Collects element keys from a FreeSimpleGUI layout, including containers."""
+    keys: list[object] = []
+
+    def walk(item: object) -> None:
+        if isinstance(item, (list, tuple)):
+            for child in item:
+                walk(child)
+            return
+        key = getattr(item, 'Key', None)
+        if key is not None:
+            keys.append(key)
+        rows = getattr(item, 'Rows', None)
+        if rows is not None:
+            walk(rows)
+
+    walk(layout)
+    return keys
+
+
 def test_gui_layout_smoke():
     layout = gui.generate_layout(
         circle_size=(201, 201),
@@ -124,12 +144,36 @@ def test_gui_layout_smoke():
         gamma=True,
         brMax=False,
         brGeom=True,
-        bit_depth=1,
-        rounding=3,
         tab2_num=8,
         lang='en',
+        tab1_filter_id='Generic/Bessell.V',
+        tab3_filter_id='Generic/Bessell.V',
     )
     assert isinstance(layout, list)
     assert layout
     tab_group = layout[1][1]
     assert [tab.Key for tab in tab_group.Rows[0]] == ['tab1', 'tab2', 'tab3', 'tab4']
+
+    keys = _layout_keys(layout)
+    assert len(keys) == len(set(keys))
+    assert 'tab1_html' in keys
+    assert {'tab1_r', 'tab1_g', 'tab1_b'} <= set(keys)
+    assert 'tab1_format_output' in keys
+    assert {'tab1_in_filter', 'tab1_convolved'} <= set(keys)
+    assert 'tab1_apply_filter' not in keys
+    assert {'tab3_html', 'tab3_r', 'tab3_g', 'tab3_b'} <= set(keys)
+    assert {'tab3_radiance_text', 'tab3_radiance', 'tab3_dimension1'} <= set(keys)
+    assert 'tab3_in_filter' in keys
+    assert 'tab3_apply_filter' not in keys
+    assert 'tab3_format_output' in keys
+    assert 'tab3_convolved' not in keys
+    # Output formatting now lives in its own window.
+    assert '-bitDepth-' not in keys
+    assert '-rounding-' not in keys
+    assert 'tab2_apply_filters' not in keys
+
+
+def test_format_color_output_layout_smoke():
+    keys = set(_layout_keys(gui.generate_format_color_output_layout('en', 1, 3)))
+    assert {'W2_bitDepth', 'W2_rounding', 'W2_html', 'W2_rgb', 'W2_swatch', 'W2_close'} <= keys
+    assert 'W2_title' not in keys

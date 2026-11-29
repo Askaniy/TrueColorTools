@@ -87,7 +87,8 @@ def image_parser(
 
 def color_image_to_bytes(img: ac.ColorImage, settings: ac.DisplaySettings) -> bytes:
     """ Renders a linear color image and encodes it as PNG bytes for the GUI. """
-    arr = np.round(np.clip(img.render(settings), 0, 1) * 255).astype('uint8')
+    rendered, _ = img.render(settings)
+    arr = np.round(np.clip(rendered, 0, 1) * 255).astype('uint8')
     bio = BytesIO()
     Image.fromarray(arr.transpose((1, 2, 0))).save(bio, format='png')
     return bio.getvalue()

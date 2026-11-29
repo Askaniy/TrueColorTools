@@ -207,7 +207,7 @@ def blackbody_spectrum(
     spectrum = ac.get_spectrometry(
         ac.physical_models.BlackBodyModel(temperature, velocity, vII),
         wavelength_nm,
-        strictly=True,
+        clip=True,
     )
     if isinstance(spectrum, ac.Spectrum):
         spectrum.name = ObjectName(str(spectrum.name))

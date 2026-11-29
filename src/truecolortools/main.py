@@ -13,7 +13,6 @@ import astrocolor as ac
 import FreeSimpleGUI as sg
 import numpy as np
 from astrocolor.errors import FilterNotFoundError
-from sigfig import round as sigfig_round
 
 import truecolortools.auxiliary as aux
 import truecolortools.database as db
@@ -91,6 +90,18 @@ def launch_window(lang: str):
     # in the background so that an unavailable server cannot block the GUI.
     tab4_catalog = fc.build_local_catalog()
     tab4_facilities = tuple(tab4_catalog)
+    filter_ids = fc.catalog_filter_ids(tab4_catalog)
+    filter_id_set = frozenset(filter_ids)
+
+    def rebuild_filter_index() -> None:
+        """ Refreshes the in-memory filter-ID index after catalog updates. """
+        nonlocal filter_ids, filter_id_set
+        filter_ids = fc.catalog_filter_ids(tab4_catalog)
+        filter_id_set = frozenset(filter_ids)
+
+    def is_complete_filter_id(value: str) -> bool:
+        """ Whether `value` is a known filter ID or a numeric TCT filter. """
+        return bool(value) and (value in filter_id_set or fc.is_numeric_filter_id(value))
 
     # Processing configuration
     default_tag = 'featured'
@@ -105,6 +116,8 @@ def launch_window(lang: str):
     tab3_overexposure_limit = 3e5 # W/m²
 
     # GUI configuration
+    tab1_filter_id = 'Generic/Bessell.V'
+    tab3_filter_id = 'Generic/Bessell.V'
     tab2_num = 8 # max number of image bands
     tab2_vis = 3 # current number of visible image bands
     tab2_mode = 1 # default mode of the Tab 2 input data
@@ -147,15 +160,18 @@ def launch_window(lang: str):
             gamma=default_gamma_correction,
             brMax=brMax,
             brGeom=brGeom,
-            bit_depth=bit_depth,
-            rounding=rounding,
             tab2_num=tab2_num,
             lang=lang,
+            tab1_filter_id=tab1_filter_id,
+            tab3_filter_id=tab3_filter_id,
             facilities=tab4_facilities,
         )
     )
-    # Creating the plot window stub
+    # Creating the plot and format-color-output window stubs
     window1 = None
+    window2 = None
+    format_source: str | None = None
+    color_output_state: dict[str, tuple[ac.ColorPoint, ac.DisplaySettings]] = {}
     tab1_tab3_fig = tab1_tab3_fig_canvas_agg = None
     tab4_fig = tab4_fig_canvas_agg = None
     tab4_plotted_filter_id: str | None = None
@@ -229,7 +245,6 @@ def launch_window(lang: str):
     # Default values to avoid errors
     tab1_obj_name = tab1_html = tab1_spectrum = None
     tab1_albedo_note = tr.gui_blank_note
-    tab1_filter_id = 'Generic/Bessell.V'
     tab2_preview = None
     tab2_filters = []
     tab2_filters_checklist = np.zeros(tab2_num, dtype='bool')
@@ -245,7 +260,7 @@ def launch_window(lang: str):
         for i in range(tab2_vis):
             raw_filter = values[f'tab2_filter{i}']
             filter_id = raw_filter.strip() if isinstance(raw_filter, str) else ''
-            if not filter_id:
+            if not filter_id or not is_complete_filter_id(filter_id):
                 continue
             try:
                 filters.append(get_filter(filter_id))
@@ -290,6 +305,92 @@ def launch_window(lang: str):
 
     tab4_update_plot(lang, force=True)
 
+    def refresh_format_color_output() -> None:
+        """ Shows the current object's color with the global output settings. """
+        if window2 is None:
+            return
+        swatch = window2['W2_swatch']
+        swatch.erase()
+        state = None if format_source is None else color_output_state.get(format_source)
+        if state is None:
+            window2['W2_html'].update('')
+            window2['W2_rgb'].update('')
+            return
+        color, settings = state
+        html = color.to_html(settings)
+        # Celestia SSC files use space-separated color components; omitting
+        # brackets and commas lets the RGB line be pasted into an SSC directly.
+        rgb = ' '.join(str(float(value)) for value in color.to_bit(bit_depth, settings=settings).round(rounding))
+        window2['W2_html'].update(html)
+        window2['W2_rgb'].update(rgb)
+        swatch.draw_rectangle((0, 0), (220, 44), fill_color=html, line_color=html)
+
+    def open_format_color_output(source: str) -> None:
+        """ Opens the settings window for the selected tab or focuses it. """
+        nonlocal window2, format_source
+        format_source = source
+        if window2 is None:
+            window2 = sg.Window(
+                tr.gui_formatting[lang],
+                gui.generate_format_color_output_layout(lang, bit_depth, rounding),
+                icon=icon, finalize=True, element_justification='center', modal=False,
+            )
+        else:
+            window2.bring_to_front()
+        refresh_format_color_output()
+
+    def update_color_output(prefix: str, color: ac.ColorPoint, settings: ac.DisplaySettings) -> str:
+        """ Updates the HTML color and R/G/B channel fields of a color preview. """
+        html = color.to_html(settings)
+        rendered, uncertainty = color.render(settings)
+        channels = np.clip(np.asarray(rendered, dtype=float), 0., 1.)
+        standard_deviation = (
+            None if uncertainty is None
+            else np.asarray(uncertainty.standard_deviation, dtype=float)
+        )
+        color_output_state[prefix] = (color, settings)
+        window0[f'{prefix}_html'].update(html)
+        for index, channel in enumerate(('r', 'g', 'b')):
+            error = None if standard_deviation is None else float(standard_deviation[index])
+            window0[f'{prefix}_{channel}'].update(aux.format_measurement(float(channels[index]), error))
+        if window2 is not None and format_source == prefix:
+            refresh_format_color_output()
+        return html
+
+    def update_synthetic_measurement(prefix: str, spectrum: ac.Spectrum | ac.Photospectrum, filter_id: str) -> None:
+        """ Updates the photometry field for the selected filter ID. """
+        try:
+            band = get_filter(filter_id)
+            value, error = ac.get_photometry(spectrum, band)
+        except (FilterNotFoundError, ValueError, OSError):
+            window0[f'{prefix}_convolved'].update('')
+            return
+        window0[f'{prefix}_convolved'].update(aux.format_measurement(value, error))
+
+    def update_tab3_radiance(spectrum: ac.Spectrum, filter_id: str) -> None:
+        """ Restores the surface radiance in physical units for the selected filter. """
+        try:
+            value, _ = ac.get_photometry(spectrum, get_filter(filter_id))
+        except (FilterNotFoundError, ValueError, OSError):
+            window0['tab3_radiance'].update('—')
+            return
+        window0['tab3_radiance'].update(aux.exponential_notation(value))
+
+    def validate_filter_id_input(key: str, value: object) -> str:
+        """
+        Accepts only filter IDs whose prefix exists in the local catalog.
+
+        An invalid character is rejected by clearing the field, as requested.
+        Numeric wavelengths remain valid because they are a local TCT extension.
+        """
+        text = str(value).strip()
+        if not text:
+            return ''
+        if is_complete_filter_id(text) or fc.is_filter_id_prefix(text, filter_ids):
+            return text
+        window0[key].update('')
+        return ''
+
     # List of events that cause tab1_body / tab3_spectrum recalculation
     tab1_recalc_body_events = ('tab1_list', 'tab1_(re)load')
     tab3_recalc_spectrum_events = ('tab3_slider1', 'tab3_slider2', 'tab3_slider3')
@@ -301,14 +402,14 @@ def launch_window(lang: str):
     # List of events that cause GUI output update
     tab1_update_gui_events = (
         '-ColorSpace-', '-ChromaticAdaptation-', '-GammaCorrection-', '-MaximizeBrightness-', '-ScaleFactor-',
-        '-AlbedoMode1-', '-AlbedoMode2-', '-SunMultiply0-', '-bitDepth-', '-rounding-', 'tab1_list', 'tab1_(re)load'
+        '-AlbedoMode1-', '-AlbedoMode2-', '-SunMultiply0-', 'tab1_list', 'tab1_(re)load'
     )
     tab2_update_gui_events = (
         '-ColorSpace-', '-ChromaticAdaptation-', '-GammaCorrection-', '-MaximizeBrightness-', '-ScaleFactor-', '-currentTab-',
     )
     tab3_update_gui_events = (
         '-ColorSpace-', '-ChromaticAdaptation-', '-GammaCorrection-', '-MaximizeBrightness-', '-ScaleFactor-',
-        '-bitDepth-', '-rounding-', 'tab3_slider1', 'tab3_slider2', 'tab3_slider3', 'tab3_overexposure_limit', 'tab3_slider4'
+        'tab3_slider1', 'tab3_slider2', 'tab3_slider3', 'tab3_overexposure_limit', 'tab3_slider4'
     )
 
     # GUI first loading flags
@@ -326,6 +427,34 @@ def launch_window(lang: str):
                 break # closing the main window = exit program
             elif window is window1:
                 window1 = None # marking the plot window as closed
+            elif window is window2:
+                window2 = None # marking the format color output window as closed
+
+        # Events with the format color output window
+        elif window is window2:
+            if event == 'W2_close':
+                window2.close()
+                window2 = None
+            elif event == 'W2_bitDepth':
+                try:
+                    bit_depth = int(values['W2_bitDepth'])
+                except (TypeError, ValueError):
+                    pass
+                else:
+                    refresh_format_color_output()
+            elif event == 'W2_rounding':
+                try:
+                    rounding = int(values['W2_rounding'])
+                except (TypeError, ValueError):
+                    pass
+                else:
+                    refresh_format_color_output()
+
+        # Opening the format color output window from either color tab
+        elif event == 'tab1_format_output':
+            open_format_color_output('tab1')
+        elif event == 'tab3_format_output':
+            open_format_color_output('tab3')
 
         # Events with the plot window
         elif isinstance(event, str) and event.endswith('plot'):
@@ -385,6 +514,9 @@ def launch_window(lang: str):
                     window0.ReturnValuesDictionary['-currentTab-'],
                     limit_to_vis, normalize_at_550nm, light_theme, lang
                 )
+            if window2:
+                window2 = gui.translate_win2(window2, lang)
+                refresh_format_color_output()
             tab4_update_plot(lang, force=True)
             update_svo_status()
 
@@ -436,6 +568,7 @@ def launch_window(lang: str):
                         else:
                             tab4_filter_id = fc.compose_filter_id(facility, instrument, tab4_band)
                             window['tab4_filter_id'].update(tab4_filter_id)
+                rebuild_filter_index()
                 update_svo_status()
                 continue
 
@@ -462,32 +595,14 @@ def launch_window(lang: str):
                 if tab4_filter_id:
                     tab4_update_plot(lang, force=True)
 
-            # Checks for empty input
-            elif event == '-bitDepth-':
-                try:
-                    bit_depth = int(values['-bitDepth-'])
-                except ValueError:
-                    pass
-            elif event == '-rounding-':
-                try:
-                    rounding = int(values['-rounding-'])
-                except ValueError:
-                    pass
-
             # Checking enabled and disables settings for the new selected tab
             elif event == '-currentTab-':
                 is1tab = values['-currentTab-'] == 'tab1'
-                not2tab = values['-currentTab-'] not in ('tab2', 'tab4')
                 window['-AlbedoModeText-'].update(visible=is1tab)
                 window['-AlbedoMode1-'].update(visible=is1tab)
                 window['-AlbedoMode2-'].update(visible=is1tab)
                 window['-SunMultiply0-'].update(visible=is1tab)
                 window['-SunMultiply1-'].update(visible=is1tab)
-                window['-formattingText-'].update(visible=not2tab)
-                window['-bitDepthText-'].update(visible=not2tab)
-                window['-roundingText-'].update(visible=not2tab)
-                window['-bitDepth-'].update(visible=not2tab)
-                window['-rounding-'].update(visible=not2tab)
                 if values['-currentTab-'] == 'tab4':
                     update_svo_status()
 
@@ -524,8 +639,13 @@ def launch_window(lang: str):
 
                     tab1_loaded = True
 
-                if event == 'tab1_apply_filter':
-                    tab1_filter_id = str(values['tab1_in_filter']).strip()
+                if event == 'tab1_in_filter':
+                    text = validate_filter_id_input('tab1_in_filter', values['tab1_in_filter'])
+                    tab1_filter_id = text if is_complete_filter_id(text) else ''
+                    if tab1_filter_id and tab1_spectrum is not None:
+                        update_synthetic_measurement('tab1', tab1_spectrum, tab1_filter_id)
+                    else:
+                        window['tab1_convolved'].update('')
 
                 if values['tab1_list'] != []:
                     # (Check for the availability of the selected object)
@@ -566,12 +686,10 @@ def launch_window(lang: str):
                             maximize_brightness=values['-MaximizeBrightness-'] or tab1_estimated is None,
                             scale_factor=_safe_scale_factor(values['-ScaleFactor-']),
                         )
-                        tab1_html = tab1_color_rgb.to_html(settings)
+                        tab1_html = update_color_output('tab1', tab1_color_rgb, settings)
 
                         # Output
                         window['tab1_graph'].TKCanvas.itemconfig(tab1_preview, fill=tab1_html)
-                        window['tab1_rgb'].update(tuple(tab1_color_rgb.to_bit(bit_depth, settings=settings).round(rounding)))
-                        window['tab1_hex'].update(tab1_html)
 
                         # Setting of notes
                         tab1_albedo_note = tr.gui_blank_note
@@ -593,17 +711,8 @@ def launch_window(lang: str):
                             )
 
                     # Update synthetic photometry output using the applied Filter ID
-                    if (event in tab1_update_gui_events or event == 'tab1_apply_filter') and tab1_spectrum is not None:
-                        try:
-                            tab1_filter = get_filter(tab1_filter_id)
-                        except (FilterNotFoundError, ValueError, OSError):
-                            window['tab1_convolved'].update('')
-                        else:
-                            tab1_value, tab1_std = ac.get_photometry(tab1_spectrum, tab1_filter)
-                            if tab1_std is None:
-                                window['tab1_convolved'].update(sigfig_round(tab1_value, rounding, warn=False))
-                            else:
-                                window['tab1_convolved'].update(sigfig_round(tab1_value, uncertainty=tab1_std, warn=False))
+                    if event in tab1_update_gui_events and tab1_spectrum is not None:
+                        update_synthetic_measurement('tab1', tab1_spectrum, tab1_filter_id)
 
 
                 if event in ('tab1_tag_filter', 'tab1_searched'):
@@ -704,8 +813,11 @@ def launch_window(lang: str):
                         window['tab2_path'].update(visible=tab2_single_file_flag)
                         window['tab2_path_text'].update(visible=tab2_single_file_flag)
 
-                    if event == 'tab2_apply_filters':
-                        # Explicitly apply the typed Filter IDs / wavelengths
+                    if event.startswith('tab2_filter') and event.removeprefix('tab2_filter').isdigit():
+                        # Validate every visible field, then refresh the plots.
+                        for i in range(tab2_vis):
+                            field = f'tab2_filter{i}'
+                            _ = validate_filter_id_input(field, values[field])
                         tab2_filters_old = tab2_filters
                         tab2_filters_checklist_old = tab2_filters_checklist
                         tab2_filters, tab2_filters_checklist = parse_tab2_filters(values)
@@ -715,7 +827,6 @@ def launch_window(lang: str):
 
                     # Image processing
                     elif event in ('tab2_preview_button', 'tab2_folder'):
-                        # Use the current field contents even if "Apply filters" was not clicked
                         tab2_filters_old = tab2_filters
                         tab2_filters_checklist_old = tab2_filters_checklist
                         tab2_filters, tab2_filters_checklist = parse_tab2_filters(values)
@@ -775,7 +886,7 @@ def launch_window(lang: str):
                         else:
                             tab2_preview = tab2_img.downscale(img_preview_area)
                             tab2_image_name = f'{values["tab2_folder"]}/TCT_{strftime("%Y-%m-%d_%H-%M-%S")}'
-                            tab2_array = tab2_img.render(settings)
+                            tab2_array, _ = tab2_img.render(settings)
                             ip.save_image(tab2_array, values['tab2_format'], tab2_image_name)
                         window['tab2_preview'].update(data=ip.color_image_to_bytes(tab2_preview, settings))
 
@@ -800,11 +911,10 @@ def launch_window(lang: str):
 
                 if event in tab3_recalc_spectrum_events:
 
-                    # Spectral data processing, updating title and radiance of surface
+                    # Spectral data processing, updating title and surface radiance
                     plot_current = True
                     tab3_spectrum = blackbody_spectrum(ac.visible_range, values['tab3_slider1'], values['tab3_slider2'], values['tab3_slider3'])
-                    tab3_radiance = ac.get_photometry(tab3_spectrum, get_filter('Generic/Bessell.V'))
-                    window['tab3_radiance'].update(aux.exponential_notation(tab3_radiance[0]))
+                    update_tab3_radiance(tab3_spectrum, tab3_filter_id)
                     tab3_obj_name = ObjectName(str(tab3_spectrum.name))
                     window['tab3_title2'].update(tab3_obj_name.indexed_name(lang))
 
@@ -845,12 +955,10 @@ def launch_window(lang: str):
                         maximize_brightness=values['-MaximizeBrightness-'],
                         scale_factor=_safe_scale_factor(values['-ScaleFactor-']),
                     )
-                    tab3_html = tab3_color_rgb.to_html(settings)
+                    tab3_html = update_color_output('tab3', tab3_color_rgb, settings)
 
                     # Output
                     window['tab3_graph'].TKCanvas.itemconfig(tab3_preview, fill=tab3_html)
-                    window['tab3_rgb'].update(tuple(tab3_color_rgb.to_bit(bit_depth, settings=settings).round(rounding)))
-                    window['tab3_hex'].update(tab3_html)
 
                     # Dynamical plotting
                     if window1:
@@ -862,6 +970,14 @@ def launch_window(lang: str):
 
                 elif event == 'tab3_maxtemp_num':
                     window['tab3_slider1'].update(range=(0, int(values['tab3_maxtemp_num'])))
+
+                elif event == 'tab3_in_filter':
+                    text = validate_filter_id_input('tab3_in_filter', values['tab3_in_filter'])
+                    tab3_filter_id = text if is_complete_filter_id(text) else ''
+                    if tab3_filter_id and tab3_spectrum is not None:
+                        update_tab3_radiance(tab3_spectrum, tab3_filter_id)
+                    else:
+                        window['tab3_radiance'].update('—')
 
                 elif event == 'tab3_pin':
                     if tab3_spectrum is not None and tab3_html is not None:

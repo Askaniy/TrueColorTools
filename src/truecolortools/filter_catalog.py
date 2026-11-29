@@ -4,6 +4,9 @@ and composing filter IDs.
 """
 
 import json
+import re
+from bisect import bisect_left
+from collections.abc import Sequence
 from time import time
 
 import astrocolor as ac
@@ -11,6 +14,8 @@ import astrocolor as ac
 from truecolortools.core import configure_filter_paths
 
 type FilterCatalog = dict[str, dict[str, tuple[str, ...]]]
+
+_NUMERIC_FILTER_PATTERN = re.compile(r'(?:\d+(?:\.\d*)?|\.\d+)')
 
 # Importing `core` already configures the local folders; call again so this
 # module is also safe to import on its own. The call is idempotent.
@@ -50,6 +55,36 @@ def compose_filter_id(facility: str = '', instrument: str = '', band: str = '') 
     if facility and instrument and band:
         return f'{facility}/{instrument}.{band}'
     return ''
+
+
+def catalog_filter_ids(catalog: FilterCatalog) -> tuple[str, ...]:
+    """ Returns all complete filter IDs of a catalog, sorted for prefix lookup. """
+    return tuple(sorted({
+        compose_filter_id(facility, instrument, band)
+        for facility, instruments in catalog.items()
+        for instrument, bands in instruments.items()
+        for band in bands
+        if facility and instrument and band
+    }))
+
+
+def is_filter_id_prefix(value: str, filter_ids: Sequence[str]) -> bool:
+    """
+    Checks whether `value` can still become one of the known filter IDs.
+
+    The IDs must be sorted, which `catalog_filter_ids()` guarantees. Binary
+    search makes this cheap enough to run on every keystroke without touching
+    the network or rescanning the filter folders.
+    """
+    if not value:
+        return True
+    index = bisect_left(filter_ids, value)
+    return index < len(filter_ids) and filter_ids[index].startswith(value)
+
+
+def is_numeric_filter_id(value: str) -> bool:
+    """ Checks the TCT extension that accepts a wavelength in nm as a filter. """
+    return bool(_NUMERIC_FILTER_PATTERN.fullmatch(value.strip()))
 
 
 def server_is_recently_reachable(now: float | None = None) -> bool:

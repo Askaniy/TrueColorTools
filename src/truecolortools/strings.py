@@ -197,6 +197,48 @@ gui_rnd = {
     'de': 'Dezimalstellen',
     'ar': 'المنازل العشرية'
 }
+gui_format_color_output = {
+    'en': 'Format color output',
+    'ru': 'Форматировать цвет',
+    'de': 'Farbausgabe formatieren',
+    'ar': 'تنسيق إخراج اللون'
+}
+gui_format_color_output_note = {
+    'en': 'These settings apply to exported tables and text.',
+    'ru': 'Эти настройки применяются к экспортируемым таблицам и тексту.',
+    'de': 'Diese Einstellungen gelten für exportierte Tabellen und Texte.',
+    'ar': 'تنطبق هذه الإعدادات على الجداول والنصوص المصدّرة.'
+}
+gui_close = {
+    'en': 'Close',
+    'ru': 'Закрыть',
+    'de': 'Schließen',
+    'ar': 'إغلاق'
+}
+gui_html_color = {
+    'en': 'HTML color:',
+    'ru': 'Цвет HTML:',
+    'de': 'HTML-Farbe:',
+    'ar': 'لون HTML:'
+}
+gui_r_channel = {
+    'en': 'R channel:',
+    'ru': 'Канал R:',
+    'de': 'R-Kanal:',
+    'ar': 'قناة R:'
+}
+gui_g_channel = {
+    'en': 'G channel:',
+    'ru': 'Канал G:',
+    'de': 'G-Kanal:',
+    'ar': 'قناة G:'
+}
+gui_b_channel = {
+    'en': 'B channel:',
+    'ru': 'Канал B:',
+    'de': 'B-Kanal:',
+    'ar': 'قناة B:'
+}
 
 #gui_input = {
 #    'en': 'Input data',
@@ -267,16 +309,10 @@ gui_estimated = {
     'ar': 'ملاحظة: العاكسية مقدرة.'
 }
 gui_rgb = {
-    'en': 'RGB color',
-    'ru': 'Цвет RGB',
-    'de': 'RGB Farbe',
-    'ar': 'لون RGB'
-}
-gui_hex = {
-    'en': 'HEX color',
-    'ru': 'Цвет HTML',
-    'de': 'HTML Farbe',
-    'ar': 'لون HTML'
+    'en': 'RGB color:',
+    'ru': 'Цвет RGB:',
+    'de': 'RGB-Farbe:',
+    'ar': 'لون RGB:'
 }
 gui_in_filter = {
     'en': 'in filter',
@@ -284,23 +320,11 @@ gui_in_filter = {
     'de': 'im Filter',
     'ar': 'في المرشح'
 }
-gui_filter_id = {
-    'en': 'Filter ID',
-    'ru': 'ID фильтра',
-    'de': 'Filter-ID',
-    'ar': 'معرف المرشح'
-}
-gui_apply_filter = {
-    'en': 'Apply filter',
-    'ru': 'Применить фильтр',
-    'de': 'Filter anwenden',
-    'ar': 'تطبيق المرشح'
-}
-gui_plot = {
-    'en': 'Show the plot',
-    'ru': 'Показать график',
-    'de': 'Diagramm anzeigen',
-    'ar': 'إظهار الرسم البياني'
+gui_spectral_plot = {
+    'en': 'Show the spectral plot',
+    'ru': 'Показать спектральный график',
+    'de': 'Spektraldiagramm anzeigen',
+    'ar': 'إظهار المخطط الطيفي'
 }
 gui_pin = {
     'en': 'Pin the spectrum',
@@ -456,12 +480,6 @@ gui_filter_or_nm = {
     'de': 'Filter-ID oder nm',
     'ar': 'معرف المرشح أو نم'
 }
-gui_apply_filters = {
-    'en': 'Apply filters',
-    'ru': 'Применить фильтры',
-    'de': 'Filter anwenden',
-    'ar': 'تطبيق المرشحات'
-}
 gui_evaluate = {
     'en': 'Evaluate',
     'ru': 'Выполнить',
@@ -574,10 +592,10 @@ gui_exposure_settings = {
     'ar': 'إعدادات التعريض'
 }
 gui_radiance = {
-    'en': 'Radiance of surface in V band:',
-    'ru': 'Поверхностная яркость в фильтре V:',
-    'de': 'Strahlungsdichte der Oberfläche im V-Band:',
-    'ar': 'إشعاعية السطح في النطاق V:'
+    'en': 'Radiance of surface:',
+    'ru': 'Поверхностная яркость:',
+    'de': 'Strahlungsdichte der Oberfläche:',
+    'ar': 'إشعاعية السطح:'
 }
 gui_overexposure_limit = {
     'en': 'Clipping level (overexposure):',

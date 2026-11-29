@@ -5,7 +5,7 @@ requires-python = ">=3.12"
 [[package]]
 name = "astrocolor"
 version = "0.1.0b3"
-source = { git = "https://github.com/Askaniy/AstroColor.git#e5c7ec2867c74afc9a811ca98a07379b7d6aedd8" }
+source = { git = "https://github.com/Askaniy/AstroColor.git#07acff83e7084a823ca02e8799819dd1a5fac486" }
 dependencies = [
     { name = "certifi" },
     { name = "numpy" },

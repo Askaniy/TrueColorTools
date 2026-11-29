@@ -152,7 +152,7 @@ def generate_table(
             maximize_brightness=maximize_brightness or estimated is None,
             scale_factor=scale_factor,
         )
-        color_array = color.render(settings)
+        color_array, _ = color.render(settings)
 
         # Setting of notes and shape
         is_filled = True
