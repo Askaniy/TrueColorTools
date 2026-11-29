@@ -11,6 +11,7 @@ from truecolortools.database import ObjectName
 
 
 def test_filter_paths_are_configured():
+    # Importing truecolortools.core must configure these without a conftest hook.
     assert ac.Config.get_cached_filters_folder() == Path.cwd() / 'cached_filters'
     assert ac.Config.get_custom_filters_folder() == Path.cwd() / 'custom_filters'
 

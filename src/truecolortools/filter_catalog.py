@@ -8,7 +8,13 @@ from time import time
 
 import astrocolor as ac
 
+from truecolortools.core import configure_filter_paths
+
 type FilterCatalog = dict[str, dict[str, tuple[str, ...]]]
+
+# Importing `core` already configures the local folders; call again so this
+# module is also safe to import on its own. The call is idempotent.
+configure_filter_paths()
 
 FILTER_CATALOG_CACHE_FILENAME = 'filter_catalog.json'
 SERVER_STATUS_TTL_SECONDS = 24 * 60 * 60

@@ -5,7 +5,7 @@ AstroColor owns spectra, filter profiles, photometric models, database
 parsing and color processing. This module keeps only the glue that is
 specific to TCT:
 
-- an explicit configuration helper for AstroColor's filter search folders;
+- automatic configuration of AstroColor's filter search folders on import;
 - reading TCT spectrum files with TCT extension conventions;
 - the `DatabaseEntry` wrapper that adds database metadata (`tags`) and
   file-based albedo spectra to `astrocolor.CelestialObject`;
@@ -37,6 +37,10 @@ TCT_MAX_WAVELENGTH_NM = 3000
 def configure_filter_paths(base_dir: str | Path | None = None) -> None:
     """
     Points AstroColor at TCT's local filter folders.
+
+    This runs automatically when this module is imported. Do not call it from
+    entry points or tests; the only intended caller is the module-level hook at
+    the bottom of this file.
 
     Args:
     - base_dir: project working directory; the current directory by default.
@@ -325,3 +329,9 @@ class DatabaseEntry:
 
     def __repr__(self) -> str:
         return f'DatabaseEntry(name={self.name!r}, tags={self.tags!r})'
+
+
+# TCT is a working-directory application: set AstroColor's local filter folders
+# as soon as the core is imported, so neither the GUI nor the tests can forget
+# the setup. Entry points and tests must not call this separately.
+configure_filter_paths()
