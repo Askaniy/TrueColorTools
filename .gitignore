@@ -14,3 +14,11 @@ dist/
 *.egg-info/
 .pytest_cache/
 .basedpyright/
+
+# Local development
+AGENTS.md
+.agents/
+temp/
+
+# pytest-benchmark saved runs
+.benchmarks/
