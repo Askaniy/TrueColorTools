@@ -22,7 +22,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "astrocolor",
+    "astrocolor>=0.1.0,<0.2",
     "astropy>=8.0.2",
     "cycler>=0.12.1",
     "FreeSimpleGUI>=5.3.0.post1",
@@ -62,6 +62,3 @@ exclude = ["temp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-
-[tool.uv.sources]
-astrocolor = { git = "https://github.com/Askaniy/AstroColor.git" }

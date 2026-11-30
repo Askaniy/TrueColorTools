@@ -115,7 +115,7 @@ def img2array(img: Image.Image):
     """
     img.load()
     e = Image._getencoder(img.mode, 'raw', img.mode)
-    e.setimage(img.im)
+    e.setimage(img.im, None)
     shape, type_str = Image._conv_type_shape(img)
     data = np.empty(shape, dtype=np.dtype(type_str))
     mem = data.data.cast('B', (data.data.nbytes,))
