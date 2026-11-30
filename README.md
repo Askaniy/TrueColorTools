@@ -19,7 +19,7 @@ TrueColorTools works on Windows and Linux (the GUI library might be unstable on 
 4. Install the dependencies with `uv sync`;
 5. Execute `uv run tct`.
 
-For development, `uv sync --group dev` adds the test and type-checking tools: the suite can be run with `uv run pytest`, types can be checked with `uv run basedpyright`, and startup options such as `--lang de` can be passed to the application.
+Startup options such as `--lang de` can be passed to the application.
 
 ### Executable file
 
@@ -144,6 +144,13 @@ Short help on the UBVRI photometric system implementations:
 - `Generic/Johnson` takes into account the sensitivity of photomultiplier tubes, mostly affected on R and I bands. Use **only** if the measurements were actually taken on a PMT.
 - `Generic/Cousins` contains only R and I bands. Can be used directly with the U, B, V from the Johnson system, but the error is expected to be large.
 - `Generic/Bessell` is actually Johnson—Cousins system for CCD receivers. Recommended by default.
+
+
+## Development
+
+`uv sync --dev` adds the test and type-checking tools: the suite can be run with `uv run pytest`, types can be checked with `uv run ruff check` and `uv run basedpyright`.
+
+<!-- Benchmarks: `uv run pytest benchmarks --benchmark-only`. CI runs the tests, type check and lint on Python 3.12–3.14. -->
 
 
 ## Acknowledgements

@@ -46,7 +46,12 @@ tct = "truecolortools.cli:main"
 dev = [
     "basedpyright>=1.40.2",
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+target-version = "py312"
+exclude = [".uv-cache", "temp"]
 
 [tool.basedpyright]
 typeCheckingMode = "standard"
