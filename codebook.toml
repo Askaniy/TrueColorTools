@@ -69,6 +69,7 @@ words = [
     "srgb",
     "supertags",
     "tifffile",
+    "tkinter",
     "tobytes",
     "truecolortools",
     "xtick",
