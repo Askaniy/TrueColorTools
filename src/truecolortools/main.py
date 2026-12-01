@@ -5,6 +5,7 @@
 # pyright: reportArgumentType=false, reportAttributeAccessIssue=false, reportOptionalSubscript=false, reportOptionalMemberAccess=false, reportPossiblyUnboundVariable=false
 
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from threading import Thread
 from time import strftime
@@ -173,6 +174,7 @@ def launch_window(lang: str):
     format_source: str | None = None
     color_output_state: dict[str, tuple[ac.ColorPoint, ac.DisplaySettings]] = {}
     tab1_tab3_fig = tab1_tab3_fig_canvas_agg = None
+    tab2_fig = tab2_fig_canvas_agg = None
     tab4_fig = tab4_fig_canvas_agg = None
     tab4_plotted_filter_id: str | None = None
 
@@ -210,8 +212,9 @@ def launch_window(lang: str):
                     case _:
                         return
                 window0.write_event_value(('tab4_catalog', kind), payload)
-            except Exception:
-                # The SVO FPS server may be unavailable; keep the local catalog.
+            except Exception:  # noqa: BLE001
+                # Worker boundary: any failure must keep the local catalog
+                # and let `finally` clear the pending request.
                 return
             finally:
                 pending_catalog_requests.discard(request)
@@ -269,6 +272,33 @@ def launch_window(lang: str):
             checklist[i] = True
         return filters, checklist
 
+    def run_image_parser(
+        image_mode: int, preview_flag: bool, chunks: str, single_file: str,
+        files: list, filters: list, formulas: list,
+        sun_divide: bool, sun_multiply: bool, photons: bool, upscale: bool,
+    ) -> None:
+        """
+        Runs the image parser with the inputs frozen when the thread starts.
+
+        The event loop reassigns its local variables on every event, so the
+        caller captures them first and passes them here as plain arguments.
+        """
+        ip.image_parser(
+            image_mode=image_mode,
+            preview_flag=preview_flag,
+            px_lower_limit=img_preview_area,
+            px_upper_limit=int(float(chunks) * 1e6), # megapixels to pixels
+            single_file=single_file,
+            files=files,
+            filters=filters,
+            formulas=formulas,
+            sun_divide=sun_divide,
+            sun_multiply=sun_multiply,
+            photons=photons,
+            upscale=upscale,
+            log=tab2_logger,
+        )
+
     def tab1_tab3_update_plot(fig, fig_canvas_agg, current_tab, limit_to_vis, normalize_at_550nm, light_theme: bool, lang: str):
         pl.close_figure(fig)
         fig_canvas_agg.get_tk_widget().forget()
@@ -302,6 +332,21 @@ def launch_window(lang: str):
         tab4_fig = pl.plot_filters(filters_to_plot, color_system, lang, tab4_filters_figsize, filters_dpi)
         tab4_fig_canvas_agg = pl.draw_figure(window0['tab4_canvas'].TKCanvas, tab4_fig)
         tab4_plotted_filter_id = target_filter_id
+
+    def tab2_update_plot() -> None:
+        """ Redraws the image filter profiles on the embedded canvas. """
+        nonlocal tab2_fig, tab2_fig_canvas_agg, tab2_filters_were_updated
+        # The first opening shows only the color matching functions; later
+        # redraws add the selected filters and the mean spectrum.
+        filters_to_plot: list[ac.Filter] = []
+        if tab2_fig is not None:
+            pl.close_figure(tab2_fig)
+            filters_to_plot = [*tab2_filters, *mean_spectrum]
+        if tab2_fig_canvas_agg is not None:
+            tab2_fig_canvas_agg.get_tk_widget().forget()
+        tab2_fig = pl.plot_filters(filters_to_plot, color_system, lang, filters_figsize, filters_dpi)
+        tab2_fig_canvas_agg = pl.draw_figure(window0['tab2_canvas'].TKCanvas, tab2_fig)
+        tab2_filters_were_updated = False
 
     tab4_update_plot(lang, force=True)
 
@@ -412,9 +457,8 @@ def launch_window(lang: str):
         'tab3_slider1', 'tab3_slider2', 'tab3_slider3', 'tab3_overexposure_limit', 'tab3_slider4'
     )
 
-    # GUI first loading flags
+    # GUI first loading flag
     tab1_loaded = False
-    tab2_opened = False
 
     # Window events loop
     while True:
@@ -840,13 +884,15 @@ def launch_window(lang: str):
                             if tab2_filters_checklist[i]:
                                 tab2_files.append(values[f'tab2_path{i}'])
                                 tab2_formulas.append(values[f'tab2_eval{i}'])
-                        # Starting the image processing thread
+                        # Starting the image processing thread. `partial`
+                        # captures the event values now: the loop rebinds
+                        # them before the worker may actually run.
                         _ = window.start_thread(
-                            lambda: ip.image_parser(
+                            partial(
+                                run_image_parser,
                                 image_mode=tab2_mode,
-                                preview_flag=event=='tab2_preview_button',
-                                px_lower_limit=img_preview_area,
-                                px_upper_limit=int(float(values['tab2_chunks']) * 1e6), # megapixels to pixels
+                                preview_flag=event == 'tab2_preview_button',
+                                chunks=values['tab2_chunks'],
                                 single_file=values['tab2_path'],
                                 files=tab2_files,
                                 filters=tab2_filters,
@@ -855,7 +901,6 @@ def launch_window(lang: str):
                                 sun_multiply=values['tab2_sun_multiply'],
                                 photons=values['tab2_photons'],
                                 upscale=values['tab2_upscale'],
-                                log=tab2_logger
                             ),
                             ('tab2_thread', 'End of the image processing thread\n')
                         )
@@ -892,17 +937,7 @@ def launch_window(lang: str):
 
                 # Updating filters profile plot
                 if event in ('-currentTab-', '-ColorSpace-', '-ChromaticAdaptation-') or tab2_filters_were_updated:
-                    if not tab2_opened:
-                        # The first tab opening
-                        tab2_fig = pl.plot_filters((), color_system, lang, filters_figsize, filters_dpi)
-                        tab2_opened = True
-                    else:
-                        pl.close_figure(tab2_fig)
-                        tab2_dict_to_plot = [*tab2_filters, *mean_spectrum]
-                        tab2_fig = pl.plot_filters(tab2_dict_to_plot, color_system, lang, filters_figsize, filters_dpi)
-                        tab2_fig_canvas_agg.get_tk_widget().forget()
-                    tab2_fig_canvas_agg = pl.draw_figure(window['tab2_canvas'].TKCanvas, tab2_fig)
-                    tab2_filters_were_updated = False
+                    tab2_update_plot()
 
 
             # ------------ Events in the tab "Blackbody & Redshifts" ------------
