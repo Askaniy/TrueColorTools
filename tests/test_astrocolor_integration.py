@@ -1,9 +1,11 @@
 """End-to-end checks of the AstroColor/TCT boundary."""
 
+from io import BytesIO
 from pathlib import Path
 
 import astrocolor as ac
 import numpy as np
+from PIL import Image
 
 import truecolortools.image_processing as ip
 import truecolortools.plotter as pl
@@ -65,6 +67,20 @@ def test_color_image_png_bytes():
     )
     data = ip.color_image_to_bytes(image, settings)
     assert data.startswith(b'\x89PNG\r\n\x1a\n')
+
+
+def test_color_image_png_bytes_preserves_orientation():
+    values = np.zeros((3, 4, 5))
+    values[:, 1, 3] = [1.0, 0.5, 0.25]
+    image = ac.ColorImage(values, color_system=ac.xyz_color_system)
+    settings = ac.DisplaySettings(
+        color_system=ac.xyz_color_system,
+        gamma_correction=False,
+        maximize_brightness=False,
+    )
+    decoded = Image.open(BytesIO(ip.color_image_to_bytes(image, settings)))
+    assert decoded.size == (image.width, image.height)
+    assert decoded.getpixel((1, 3)) == (255, 128, 64)
 
 
 def test_plot_spectra(tmp_path: Path):

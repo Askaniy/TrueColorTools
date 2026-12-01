@@ -90,7 +90,7 @@ def color_image_to_bytes(img: ac.ColorImage, settings: ac.DisplaySettings) -> by
     rendered, _ = img.render(settings)
     arr = np.round(np.clip(rendered, 0, 1) * 255).astype('uint8')
     bio = BytesIO()
-    Image.fromarray(arr.transpose((1, 2, 0))).save(bio, format='png')
+    Image.fromarray(arr.T).save(bio, format='png')
     return bio.getvalue()
 
 
