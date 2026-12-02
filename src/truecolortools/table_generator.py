@@ -155,33 +155,41 @@ def generate_table(
         color_array, _ = color.render(settings)
 
         # Setting of notes and shape
-        is_filled = True
-        if maximize_brightness or body.is_emissive:
+        if body.error is not None:
+            # The entry references an unavailable filter. DatabaseEntry has
+            # already reported it; keep the cell plain black.
+            is_filled = True
             object_notes.append(None)
-        else:
-            match estimated:
-                case True:
-                    object_notes.append(tr.table_estimated[lang])
-                case False:
-                    object_notes.append(None)
-                case None:
-                    is_filled = False
-                    object_notes.append(tr.table_no_albedo[lang])
-
-        # Setting object and text colors
-        if np.any(color_array):
-            grayscale = color_array.mean()
-            # color.grayscale() luminance doesn't work well for red and blue objects
-            if is_filled:
-                object_color = color_array
-                is_white_text[n] = grayscale < 0.5
-            else:
-                object_color = color_array / grayscale / 3
-                is_white_text[n] = True
-        else:
-            # error handling
-            object_color = 1/3
             is_white_text[n] = True
+            object_color = 0.
+        else:
+            is_filled = True
+            if maximize_brightness or body.is_emissive:
+                object_notes.append(None)
+            else:
+                match estimated:
+                    case True:
+                        object_notes.append(tr.table_estimated[lang])
+                    case False:
+                        object_notes.append(None)
+                    case None:
+                        is_filled = False
+                        object_notes.append(tr.table_no_albedo[lang])
+
+            # Setting object and text colors
+            if np.any(color_array):
+                grayscale = color_array.mean()
+                # color.grayscale() luminance doesn't work well for red and blue objects
+                if is_filled:
+                    object_color = color_array
+                    is_white_text[n] = grayscale < 0.5
+                else:
+                    object_color = color_array / grayscale / 3
+                    is_white_text[n] = True
+            else:
+                # error handling
+                object_color = 1/3
+                is_white_text[n] = True
 
         # Placing object template into the image template
         center_x = centers_x[n]

@@ -56,6 +56,35 @@ def test_generate_table(tmp_path: Path):
     assert files[0].stat().st_size > 0
 
 
+def test_generate_table_with_unknown_filter(tmp_path: Path, capsys):
+    content = {
+        ObjectName('Broken filter object'): {
+            'tags': ['featured'],
+            'filters': ['No/Such.Filter'],
+            'spectral_dist': [1],
+        }
+    }
+    generate_table(
+        objectsDB=content,
+        tag='featured',
+        color_system=ac.ColorSystem('sRGB', 'Illuminant E'),
+        gamma_correction=True,
+        maximize_brightness=False,
+        scale_factor=1,
+        geom_albedo=True,
+        sun_multiply=False,
+        folder=str(tmp_path),
+        extension='png',
+        lang='en',
+    )
+    files = list(tmp_path.glob('TCT_*.png'))
+    assert len(files) == 1
+    assert files[0].stat().st_size > 0
+    output = capsys.readouterr().out
+    assert 'Broken filter object' in output
+    assert 'No/Such.Filter' in output
+
+
 def test_database_import(tmp_path: Path):
     file = tmp_path / 'db.json5'
     file.write_text(

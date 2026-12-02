@@ -22,6 +22,7 @@ from typing import Any
 import astrocolor as ac
 import numpy as np
 import numpy.typing as npt
+from astrocolor.errors import FilterNotFoundError
 
 import truecolortools.data_import as di
 from truecolortools.database import ObjectName
@@ -237,6 +238,11 @@ class DatabaseEntry:
     - `name` (ObjectName): parsed object name.
     - `tags` (list[str]): database tags.
     - `celestial_object` (ac.CelestialObject): parsed physical object.
+    - `error` (str | None): filter error that forced the black fallback.
+
+    A database entry that references an unavailable filter is rendered black
+    instead of aborting the whole table or GUI session. The problem is reported
+    on the console so the database can be fixed.
     """
 
     def __init__(self, name: object, content: Mapping[str, Any]) -> None:
@@ -247,10 +253,23 @@ class DatabaseEntry:
         """
         self.name = ObjectName.as_ObjectName(name)
         self.tags: list[str] = list(content.get('tags', []))
-        self.celestial_object = ac.CelestialObject(
-            name=self.name,
-            **self._expand_content(content),
-        )
+        self.error: str | None = None
+        try:
+            self.celestial_object = ac.CelestialObject(
+                name=self.name,
+                **self._expand_content(content),
+            )
+        except FilterNotFoundError as error:
+            self.error = str(error)
+            print(f'# Note for the database object "{self.name}"')
+            print(f'- {error}')
+            print('- The filter profile is unavailable, so the object is rendered black.')
+            self.celestial_object = ac.CelestialObject(
+                name=name,
+                wavelength_nm=ac.visible_range,
+                spectral_dist=np.zeros(ac.visible_range.shape),
+                is_emissive=True,
+            )
 
     @staticmethod
     def _expand_content(content: Mapping[str, Any]) -> dict[str, Any]:
