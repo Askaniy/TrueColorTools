@@ -135,8 +135,9 @@ The data in the `/spectra` folder can be modified by the user (except for [Sun](
 TCT uses filter sensitivity profiles for accurate spectrum restoration. AstroColor searches for them in this order:
 
 1. profiles bundled with AstroColor (currently the Bessell UBVRI, Sloan SDSS g/r and CIE 1931 CMFs);
-2. `cached_filters/`, populated automatically from the [SVO Filter Profile Service](http://svo2.cab.inta-csic.es/svo/theory/fps3/index.php);
-3. `custom_filters/`, for profiles that are not available in SVO FPS (these are maintained in this repository).
+2. `custom_filters/`, for locally maintained profiles, including those not available in SVO FPS;
+3. `cached_filters/`, profiles downloaded earlier from SVO FPS;
+4. [SVO FPS](http://svo2.cab.inta-csic.es/svo/theory/fps3/index.php) over the network.
 
 A profile is identified as `Facility/Instrument.Band`, for example `Generic/Bessell.V`. Use the **Filter catalog** tab to browse the available IDs and copy the compound one. The folder layout mirrors that identifier: `custom_filters/Facility/Instrument.Band.datA`. An extension can specify the wavelength unit (`A` for ångströms, `U` for micrometers) and detector type (`P` for photon counting, `J` for energy per frequency). Profiles downloaded from SVO FPS are cached locally, so they are read from disk on subsequent launches.
 
