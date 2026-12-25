@@ -122,7 +122,9 @@ def fits_reader(file: str, type_info: str) -> SpectrumArrays:
             try:
                 # BAAVSS store wavelength info only in primary HDU
                 header = cast(Any, hdul[0]).header
-                wl = header['CRVAL1'] + header['CDELT1']*(np.arange(header['NAXIS1'])-1)
+                # CRVAL1 is the wavelength of the reference pixel CRPIX1 (counted from 1)
+                pixels = np.arange(header['NAXIS1']) + 1
+                wl = header['CRVAL1'] + header['CDELT1']*(pixels - header.get('CRPIX1', 1))
                 if wl_unit is None:
                     wl_unit = u.Unit(header['CUNIT1'])
                 nm = (wl * wl_unit).to(u.nm)
