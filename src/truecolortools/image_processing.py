@@ -49,8 +49,7 @@ def image_parser(
                 cube = ac.PhotospectralCube(filter_set, ii.rgb_reader(single_file, formulas))
             case 2: # Spectral cube
                 log('Importing the spectral cube')
-                wavelength_nm, spectral_dist = ii.cube_reader(single_file)
-                cube = ac.SpectralCube(wavelength_nm, spectral_dist)
+                cube = ii.cube_reader(single_file)
             case _:
                 raise ValueError(f'Unknown image mode: {image_mode}')
         if preview_flag:
