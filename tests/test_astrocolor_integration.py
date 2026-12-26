@@ -187,6 +187,7 @@ def test_gui_layout_smoke():
     assert '-bitDepth-' not in keys
     assert '-rounding-' not in keys
     assert 'tab2_apply_filters' not in keys
+    assert {'tab2_slope_bounds_text', 'tab2_slope_min', 'tab2_slope_max'} <= set(keys)
 
 
 def test_format_color_output_layout_smoke():

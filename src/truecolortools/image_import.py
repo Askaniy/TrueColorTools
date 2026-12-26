@@ -170,9 +170,15 @@ def muse_gap_keep_mask(
 
 
 @lru_cache(maxsize=1)
-def cube_reader(file: str) -> ac.SpectralCube:
+def cube_reader(
+    file: str,
+    extrapolation_slope_bounds: tuple[float, float] | None = None,
+) -> ac.SpectralCube:
     """
     Imports a FITS spectral cube and bins it to 5 nm in spatial strips.
+
+    `extrapolation_slope_bounds` is part of the cache key so changing the
+    extrapolation settings re-imports the cube instead of reusing a stale one.
 
     MUSE ADP cubes get their spatial Y axis reversed in the resulting cube.
     Binning stays here so the raw cube and its transposed copy are never
