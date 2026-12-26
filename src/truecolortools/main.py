@@ -276,6 +276,7 @@ def launch_window(lang: str):
         image_mode: int, preview_flag: bool, chunks: str, single_file: str,
         files: list, filters: list, formulas: list,
         sun_divide: bool, sun_multiply: bool, photons: bool, upscale: bool,
+        slope_min: str, slope_max: str,
     ) -> None:
         """
         Runs the image parser with the inputs frozen when the thread starts.
@@ -283,6 +284,7 @@ def launch_window(lang: str):
         The event loop reassigns its local variables on every event, so the
         caller captures them first and passes them here as plain arguments.
         """
+        extrapolation_slope_bounds = ip.parse_extrapolation_slope_bounds(slope_min, slope_max)
         ip.image_parser(
             image_mode=image_mode,
             preview_flag=preview_flag,
@@ -297,6 +299,7 @@ def launch_window(lang: str):
             photons=photons,
             upscale=upscale,
             log=tab2_logger,
+            extrapolation_slope_bounds=extrapolation_slope_bounds,
         )
 
     def tab1_tab3_update_plot(fig, fig_canvas_agg, current_tab, limit_to_vis, normalize_at_550nm, light_theme: bool, lang: str):
@@ -901,6 +904,8 @@ def launch_window(lang: str):
                                 sun_multiply=values['tab2_sun_multiply'],
                                 photons=values['tab2_photons'],
                                 upscale=values['tab2_upscale'],
+                                slope_min=values['tab2_slope_min'],
+                                slope_max=values['tab2_slope_max'],
                             ),
                             ('tab2_thread', 'End of the image processing thread\n')
                         )

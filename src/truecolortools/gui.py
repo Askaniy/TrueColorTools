@@ -13,7 +13,10 @@ import FreeSimpleGUI as sg
 import numpy as np
 
 import truecolortools.strings as tr
-from truecolortools.image_processing import supported_formats
+from truecolortools.image_processing import (
+    DEFAULT_EXTRAPOLATION_SLOPE_BOUNDS,
+    supported_formats,
+)
 
 # TCT style colors
 main_color = '#3884A9' # HSV 199.65° 66.86% 66.27%
@@ -276,7 +279,18 @@ def generate_layout(
         [sg.Checkbox(tr.gui_upscale[lang], default=False, key='tab2_upscale', tooltip=tr.gui_upscale_tooltip[lang])],
         [
             sg.Text(tr.gui_chunks[lang], key='tab2_chunks_text', tooltip=tr.gui_chunks_tooltip[lang]),
-            sg.Input('1', size=1, key='tab2_chunks', expand_x=True),
+            sg.Input('1', size=4, key='tab2_chunks'),
+        ],
+        [
+            sg.Text(tr.gui_slope_bounds[lang], key='tab2_slope_bounds_text', tooltip=tr.gui_slope_bounds_tooltip[lang]),
+            sg.Input(
+                f'{DEFAULT_EXTRAPOLATION_SLOPE_BOUNDS[0]:g}', size=4,
+                key='tab2_slope_min', tooltip=tr.gui_slope_bounds_tooltip[lang]
+            ),
+            sg.Input(
+                f'{DEFAULT_EXTRAPOLATION_SLOPE_BOUNDS[1]:g}', size=4,
+                key='tab2_slope_max', tooltip=tr.gui_slope_bounds_tooltip[lang]
+            ),
         ],
     ]
     tab2_col2 = [
@@ -500,6 +514,7 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     #window['tab2_plotpixels'].update(text=tr.gui_plotpixels[lang])
     window['tab2_upscale'].update(text=tr.gui_upscale[lang])
     window['tab2_chunks_text'].update(tr.gui_chunks[lang])
+    window['tab2_slope_bounds_text'].update(tr.gui_slope_bounds[lang])
     window['tab2_preview_button'].update(tr.gui_preview[lang])
     window['tab2_process_button'].update(tr.gui_process[lang])
     window['tab2_format_text'].update(tr.gui_format[lang])

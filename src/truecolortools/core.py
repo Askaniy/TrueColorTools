@@ -28,16 +28,13 @@ from astrocolor.errors import FilterNotFoundError, LowOverlapWarning
 import truecolortools.data_import as di
 from truecolortools.database import ObjectName
 
-# TCT renders every database object over the full visible range, while many
-# spectra cover only part of it, so AstroColor extrapolates the edges and emits
-# `LowOverlapWarning` for nearly every object. The extrapolation is intended
-# here, so the warning is muted for TCT's own call sites only: other AstroColor
-# users in the same process (and our tests' direct calls) still see it.
+# TCT renders database objects and spectral cubes over the full visible
+# range, while their data often cover only part of it. AstroColor
+# extrapolates the edges intentionally and emits `LowOverlapWarning`, so
+# ignore it globally for the TCT process.
 filterwarnings(
     action='ignore',
     category=LowOverlapWarning,
-    module=r'truecolortools(\.|$)',
-    append=True,
 )
 
 # TCT was designed for the optical-to-mid-infrared range. AstroColor's own

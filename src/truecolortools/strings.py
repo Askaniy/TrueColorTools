@@ -546,6 +546,18 @@ gui_chunks_tooltip = {
     'de': 'Verhindert RAM-Überlauf; optimiert den Wert anhand der Messwerte des Task-Managers',
     'ar': 'يمنع امتلاء الذاكرة العشوائية؛ اضبط هذه القيمة بناءً على قراءات مدير المهام'
 }
+gui_slope_bounds = {
+    'en': 'Edge slope bounds',
+    'ru': 'Границы наклона края',
+    'de': 'Steigungsgrenzen',
+    'ar': 'حدود منحدر الحافة'
+}
+gui_slope_bounds_tooltip = {
+    'en': 'Minimum and maximum log-log slope of spectral edge extrapolation; suppresses outliers on noisy cube edges (-inf/inf cancel a bound)',
+    'ru': 'Минимальный и максимальный наклон в лог-лог шкале при экстраполяции краёв спектра; подавляет выбросы на шумных краях куба (-inf/inf снимают ограничение)',
+    'de': 'Minimale und maximale Steigung im log-log-Maßstab bei der Extrapolation von Spektralrändern; unterdrückt Ausreißer an verrauschten Würfelrändern (-inf/inf hebt eine Grenze auf)',
+    'ar': 'الحد الأدنى والحد الأقصى لمنحدر المقياس اللوغاريتمي في استقراء حواف الطيف؛ يمنع القيم الشاذة على حواف المكعب المزعجة (-inf/inf يلغي الحد)'
+}
 gui_preview = {
     'en': 'Show preview',
     'ru': 'Предпросмотр',
