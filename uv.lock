@@ -4,16 +4,16 @@ requires-python = ">=3.12"
 
 [[package]]
 name = "astrocolor"
-version = "0.1.2.post1"
+version = "0.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
     { name = "numpy" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/35/60/456e45c8fabead8a33df191e73f336d9b30ca10f8953627b42dd1e8bdaae/astrocolor-0.1.2.post1.tar.gz", hash = "sha256:cb88e92121bb466b0042cecf0e46d594ed609f79fffb2ec300f3aad460151385", size = 332013, upload-time = "2026-12-06T17:32:26.216Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/0c/5935aae258f390b22be9edda7ba297dece439091cc039c43f8db10c3d7b5/astrocolor-0.1.3.tar.gz", hash = "sha256:fc4a56c6bdd01432c0faf1d5953b09972df2843dc4ef063fae64bfc8285db1f3", size = 335372, upload-time = "2026-12-26T12:51:35.123Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/db/fa/1fdb3d5cbfb327649fb8391513fd1ea0094080e9090567588a5285f7fdd6/astrocolor-0.1.2.post1-py3-none-any.whl", hash = "sha256:e9a5a8221784ea2c4987e177ad2e37d8b05724bf84332f556441031b0757d21b", size = 341696, upload-time = "2026-12-06T17:32:25.09Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/0d/a5353435eef24ebb37452bbb316ba1501751cea0189e45c8504291263920/astrocolor-0.1.3-py3-none-any.whl", hash = "sha256:9d8dedf5536eea0d5628676cf60dd9ae9b9361956a203fabaade26d4f474b49d", size = 345030, upload-time = "2026-12-26T12:51:34.04Z" },
 ]
 
 [[package]]
@@ -980,7 +980,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "astrocolor", specifier = "==0.1.2.post1" },
+    { name = "astrocolor", specifier = "==0.1.3" },
     { name = "astropy", specifier = ">=8.0.2" },
     { name = "cycler", specifier = ">=0.12.1" },
     { name = "freesimplegui", specifier = ">=5.3.0.post1" },
