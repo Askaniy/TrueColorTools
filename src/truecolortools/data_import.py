@@ -24,6 +24,11 @@ u.add_enabled_aliases({'angstroms': u.Angstrom})
 flux_density_SI = u.W / u.m**2 / u.nm
 
 
+def convert_units(values: Any, unit: Any, target: u.UnitBase) -> npt.NDArray[Any]:
+    """ Converts values from the given unit to the target unit """
+    return cast(npt.NDArray[Any], u.Quantity(values, unit).to_value(target))
+
+
 supported_extensions = ('txt', 'dat', 'fits', 'fit')
 
 type SpectrumArrays = tuple[
@@ -114,10 +119,10 @@ def fits_reader(file: str, type_info: str) -> SpectrumArrays:
             # Standardization of units of measurement
             if wl_unit is None:
                 wl_unit = u.Unit(columns[wl_id].unit)
-            nm = (wl * wl_unit).to(u.nm)
-            br = (br * u.Unit(columns[br_id].unit)).to(flux_density_SI)
+            nm = convert_units(wl, wl_unit, u.nm)
+            br = convert_units(br, columns[br_id].unit, flux_density_SI)
             if std is not None and std_id is not None:
-                std = (std * u.Unit(columns[std_id].unit)).to(flux_density_SI)
+                std = convert_units(std, columns[std_id].unit, flux_density_SI)
         else:
             try:
                 # BAAVSS store wavelength info only in primary HDU
@@ -127,7 +132,7 @@ def fits_reader(file: str, type_info: str) -> SpectrumArrays:
                 wl = header['CRVAL1'] + header['CDELT1']*(pixels - header.get('CRPIX1', 1))
                 if wl_unit is None:
                     wl_unit = u.Unit(header['CUNIT1'])
-                nm = (wl * wl_unit).to(u.nm)
+                nm = convert_units(wl, wl_unit, u.nm)
                 br = list(cast(Any, Table(cast(Any, hdul[0]).data))[0])
             except KeyError:
                 # IRAF-formatted "multispec" is not supported, there were attempts

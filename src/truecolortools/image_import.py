@@ -5,19 +5,104 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
+import astropy.units as u
 import numpy as np
 from astropy.io import fits
 from PIL import Image
+
+from truecolortools.data_import import convert_units
+
+MUSE_GAP_MIN_CHANNELS = 32
+MUSE_GAP_SAMPLE_ROWS = 8
+
+
+def wavelength_nm_from_header(header: Any) -> np.ndarray:
+    """ Builds the spectral axis in nanometers from a FITS WCS header """
+    missing = [key for key in ('NAXIS3', 'CRVAL3') if key not in header]
+    if missing:
+        raise ValueError(f'Missing required FITS WCS keys: {", ".join(missing)}')
+    if 'CD3_3' in header:
+        step = float(header['CD3_3'])
+    elif 'CDELT3' in header:
+        step = float(header['CDELT3'])
+    else:
+        raise ValueError('FITS WCS header must contain CD3_3 or CDELT3')
+    if step <= 0:
+        raise ValueError('Spectral axis step must be positive')
+    n_wave = int(header['NAXIS3'])
+    wave = (
+        float(header['CRVAL3'])
+        + (np.arange(n_wave) + 1.0 - float(header.get('CRPIX3', 1.0))) * step
+    )
+    unit = str(header.get('CUNIT3', 'Angstrom')).strip() or 'Angstrom'
+    return convert_units(wave, unit, u.nm)
+
+
+def muse_gap_keep_mask(
+    wavelength_nm: np.ndarray,
+    spectral_dist: Any,
+    header: Any,
+) -> np.ndarray:
+    """
+    Returns a keep mask for empty MUSE gap channels detected on sampled rows.
+
+    `spectral_dist` has FITS cube orientation (wavelength, height, width) and
+    may be a FITS data array or a spatial sample; only sampled rows are read.
+    """
+    keep = np.ones(wavelength_nm.size, dtype=bool)
+    instrument = str(header.get('INSTRUME', '')).strip().upper()
+    if instrument != 'MUSE':
+        return keep
+    shape = spectral_dist.shape
+    if len(shape) != 3 or shape[0] != wavelength_nm.size:
+        raise ValueError('MUSE cube data must have shape (wavelength, height, width)')
+    height = int(shape[1])
+    if height == 0:
+        return keep
+    row_step = max(1, height // MUSE_GAP_SAMPLE_ROWS)
+    usable_counts = np.zeros(wavelength_nm.size, dtype=np.int64)
+    for row in range(0, height, row_step):
+        sample = np.asarray(spectral_dist[:, row, :])
+        usable = np.isfinite(sample) & (sample != 0)
+        usable_counts += np.sum(usable, axis=1, dtype=np.int64)
+    if not np.any(usable_counts):
+        raise ValueError('MUSE cube contains no usable spectral data')
+    threshold = 0.25 * float(np.median(usable_counts))
+    low_coverage = usable_counts < threshold
+    best_start = best_end = 0
+    start: int | None = None
+    for index, is_low in enumerate(low_coverage.tolist()):
+        if is_low and start is None:
+            start = index
+        elif not is_low and start is not None:
+            if index - start > best_end - best_start:
+                best_start, best_end = start, index
+            start = None
+    if start is not None and wavelength_nm.size - start > best_end - best_start:
+        best_start, best_end = start, wavelength_nm.size
+    if best_end - best_start >= MUSE_GAP_MIN_CHANNELS:
+        keep[best_start:best_end] = False
+    return keep
 
 
 @lru_cache(maxsize=1)
 def cube_reader(file: str) -> tuple[np.ndarray, np.ndarray]:
     """ Imports spectral data from the spectral cube in FITS format """
     with fits.open(file) as hdul:
-        #hdul.info()
-        #print(repr(hdul[0].header))
-        br = np.array(cast(Any, hdul['sci']).data).transpose((0, 2, 1))
-        nm = np.array(cast(Any, hdul['wavelength']).data)
+        if 'SCI' in hdul and 'WAVELENGTH' in hdul:
+            hdu = cast(Any, hdul['SCI'])
+            nm = np.array(cast(Any, hdul['WAVELENGTH']).data)
+        elif 'DATA' in hdul:
+            hdu = cast(Any, hdul['DATA'])
+            nm = wavelength_nm_from_header(hdu.header)
+        else:
+            raise ValueError("FITS cube must contain 'SCI' + 'WAVELENGTH' or 'DATA'")
+        data = cast(Any, hdu.data)
+        keep = muse_gap_keep_mask(nm, data, cast(Any, hdul[0]).header)
+        br = np.array(data).transpose((0, 2, 1))
+        if not np.all(keep):
+            nm = nm[keep]
+            br = br[keep]
     return nm, br
 
 @lru_cache(maxsize=8)
