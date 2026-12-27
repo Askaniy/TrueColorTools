@@ -413,6 +413,17 @@
         file: 'spectra/files/TRAPPIST1_Davoudi2024.txtU',
         is_emissive: true,
     },
+    'ESO-115.28DY.001': [
+        'ESO VLT MUSE observations of TRAPPIST-1 (Programme 115.28DY.001, 2025)',
+        'https://archive.eso.org/dataset/ADP.2025-07-24T12:54:55.551',
+        'https://archive.eso.org/dataset/ADP.2025-07-22T14:06:21.384'
+    ],
+    // Stack of MUSE cubes; background-subtracted aperture flux integrated over 6 px
+    'TRAPPIST-1: Composite spectrum (M8 V) | ESO-115.28DY.001': {
+        tags: ['extrasolar', 'star/V dwarf', 'star/ultra-cool dwarf'],
+        file: 'spectra/files/ESO_VLT_MUSE/TRAPPIST-1.txt',
+        is_emissive: true,
+    },
     'BRI0021-0214 (M9.5) | Reid2000': {
         tags: ['extrasolar', 'star/ultra-cool dwarf'],
         file: 'spectra/files/Reid2000/BRI0021.txt',
