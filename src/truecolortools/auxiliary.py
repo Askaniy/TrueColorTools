@@ -9,7 +9,21 @@ color-table renderer.
 from collections.abc import Sequence
 
 import numpy as np
+import numpy.typing as npt
 from sigfig import round as sigfig_round
+
+
+def use_white_text(rgb: npt.ArrayLike) -> bool:
+    """
+    Chooses white or black text for a display-ready RGB background.
+    """
+    return bool(np.mean(np.asarray(rgb, dtype=np.float64)) < 0.5)
+
+
+def to_rgb_uint8(values: npt.ArrayLike) -> npt.NDArray[np.uint8]:
+    """ Converts display-ready values in the 0..1 range to 8-bit RGB. """
+    arr = np.asarray(values, dtype=np.float64)
+    return np.round(np.clip(arr, 0., 1.) * 255.).astype(np.uint8)
 
 
 def format_measurement(value: float, error: float | None = None, sigfigs: int = 3) -> str:

@@ -3,19 +3,15 @@
 from pathlib import Path
 
 import astrocolor as ac
-from PIL import ImageFont
 
 import truecolortools.database as db
 from truecolortools.database import ObjectName
-from truecolortools.table_generator import FONT_DIR, generate_table, line_splitter
+from truecolortools.font_loader import get_font
+from truecolortools.table_generator import generate_table, line_splitter
 
 
 def test_line_splitter():
-    object_font = ImageFont.truetype(
-        str(FONT_DIR / 'FiraSansExtraCondensed-Regular.ttf'),
-        20,
-        layout_engine=ImageFont.Layout.BASIC,
-    )
+    object_font = get_font('FiraSansExtraCondensed-Regular.ttf', 20)
     assert line_splitter('Sun', object_font, 114) == ['Sun']
     assert line_splitter('2MASSW J0746425+200032', object_font, 114) == ['2MASSW', 'J0746425+', '+200032']
     assert line_splitter('Rings of Uranus', object_font, 114) == ['Rings of', 'Uranus']

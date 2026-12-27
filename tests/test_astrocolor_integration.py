@@ -150,7 +150,7 @@ def _layout_keys(layout: object) -> list[object]:
 
 def test_gui_layout_smoke():
     layout = gui.generate_layout(
-        circle_size=(201, 201),
+        preview_size=(256, 256),
         filters_plot_size=(500, 200),
         img_preview_size=(256, 128),
         facilities=('Generic',),
@@ -172,12 +172,15 @@ def test_gui_layout_smoke():
 
     keys = _layout_keys(layout)
     assert len(keys) == len(set(keys))
-    assert 'tab1_html' in keys
-    assert {'tab1_r', 'tab1_g', 'tab1_b'} <= set(keys)
+    assert {'tab1_preview', 'tab1_r', 'tab1_g', 'tab1_b'} <= set(keys)
+    assert 'tab1_html' not in keys
+    assert 'tab1_title2' not in keys
     assert 'tab1_format_output' in keys
     assert {'tab1_in_filter', 'tab1_convolved'} <= set(keys)
     assert 'tab1_apply_filter' not in keys
-    assert {'tab3_html', 'tab3_r', 'tab3_g', 'tab3_b'} <= set(keys)
+    assert {'tab3_preview', 'tab3_r', 'tab3_g', 'tab3_b'} <= set(keys)
+    assert 'tab3_html' not in keys
+    assert 'tab3_title2' not in keys
     assert {'tab3_radiance_text', 'tab3_radiance', 'tab3_dimension1'} <= set(keys)
     assert 'tab3_in_filter' in keys
     assert 'tab3_apply_filter' not in keys

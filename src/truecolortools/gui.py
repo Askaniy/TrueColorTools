@@ -110,7 +110,7 @@ def generate_menu_bar(lang: str):
     ]
 
 def generate_layout(
-        circle_size: tuple[int, int],
+        preview_size: tuple[int, int],
         filters_plot_size: tuple[int, int],
         img_preview_size: tuple[int, int],
         tab3_overexposure_limit: float,
@@ -185,13 +185,8 @@ def generate_layout(
         [sg.Button(button_text=tr.gui_load[lang], size=button_size, key='tab1_(re)load')],
     ]
     tab1_col2 = [
-        [sg.Text(font=title_font, key='tab1_title2')],
-        [sg.Graph(canvas_size=circle_size, graph_bottom_left=(0, 0), graph_top_right=circle_size, background_color=None, key='tab1_graph')],
+        [sg.Image(background_color=bg_color, size=preview_size, key='tab1_preview')],
         [sg.T(key='tab1_albedo_note')],
-        [
-            sg.Text(tr.gui_html_color[lang], key='tab1_html_text'),
-            _readonly_input('', 'tab1_html'),
-        ],
         [
             sg.Text(tr.gui_r_channel[lang], key='tab1_r_text'),
             _readonly_input('', 'tab1_r'),
@@ -359,13 +354,8 @@ def generate_layout(
         ],
     ]
     tab3_col2 = [
-        [sg.Text(font=title_font, key='tab3_title2')],
-        [sg.Graph(canvas_size=circle_size, graph_bottom_left=(0, 0), graph_top_right=circle_size, background_color=None, key='tab3_graph')],
+        [sg.Image(background_color=bg_color, size=preview_size, key='tab3_preview')],
         [sg.T()],
-        [
-            sg.Text(tr.gui_html_color[lang], key='tab3_html_text'),
-            _readonly_input('', 'tab3_html'),
-        ],
         [
             sg.Text(tr.gui_r_channel[lang], key='tab3_r_text'),
             _readonly_input('', 'tab3_r'),
@@ -476,12 +466,10 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     window['-SunMultiply0-'].update(text=tr.gui_sun_multiply_splitted[lang][0])
     window['-SunMultiply1-'].update(tr.gui_sun_multiply_splitted[lang][1])
     #window['tab1_title1'].update(tr.gui_database[lang])
-    #window['tab1_title2'].update(tr.gui_output[lang])
     window['tab1_tag_filterN'].update(tr.gui_tag_filter[lang])
     window['tab1_searchN'].update(tr.gui_search[lang])
     window['tab1_(re)load'].update(tr.gui_reload[lang] if tab1_loaded else tr.gui_load[lang])
     window['tab1_albedo_note'].update(tab1_albedo_note[lang])
-    window['tab1_html_text'].update(tr.gui_html_color[lang])
     window['tab1_r_text'].update(tr.gui_r_channel[lang])
     window['tab1_g_text'].update(tr.gui_g_channel[lang])
     window['tab1_b_text'].update(tr.gui_b_channel[lang])
@@ -519,7 +507,6 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     window['tab2_process_button'].update(tr.gui_process[lang])
     window['tab2_format_text'].update(tr.gui_format[lang])
     #window['tab3_title1'].update(tr.gui_input[lang])
-    #window['tab3_title2'].update(tr.gui_output[lang])
     window['tab3_temp'].update(tr.gui_temp[lang])
     window['tab3_velocity'].update(tr.gui_velocity[lang])
     window['tab3_vII'].update(tr.gui_vII[lang])
@@ -529,7 +516,6 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     window['tab3_overexposure_text'].update(tr.gui_overexposure_limit[lang])
     window['tab3_dimension2'].update(tr.gui_dimension[lang])
     window['tab3_in_filter_text'].update(tr.gui_in_filter[lang])
-    window['tab3_html_text'].update(tr.gui_html_color[lang])
     window['tab3_r_text'].update(tr.gui_r_channel[lang])
     window['tab3_g_text'].update(tr.gui_g_channel[lang])
     window['tab3_b_text'].update(tr.gui_b_channel[lang])

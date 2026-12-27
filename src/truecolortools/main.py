@@ -16,6 +16,7 @@ import numpy as np
 from astrocolor.errors import FilterNotFoundError
 
 import truecolortools.auxiliary as aux
+import truecolortools.color_preview as cp
 import truecolortools.database as db
 import truecolortools.filter_catalog as fc
 import truecolortools.image_processing as ip
@@ -122,9 +123,7 @@ def launch_window(lang: str):
     tab2_num = 8 # max number of image bands
     tab2_vis = 3 # current number of visible image bands
     tab2_mode = 1 # default mode of the Tab 2 input data
-    circle_r = 100 # radius in pixels of color preview circle
-    circle_coord = (circle_r, circle_r+1)
-    circle_size = (2*circle_r+1, 2*circle_r+1)
+    preview_size = (cp.PREVIEW_SIZE, cp.PREVIEW_SIZE)
     img_preview_size = (256, 128)
     img_preview_area = img_preview_size[0] * img_preview_size[1]
     window0_size = (1120, 640)
@@ -152,7 +151,7 @@ def launch_window(lang: str):
     window0 = sg.Window(
         title=window0_title, size=window0_size, icon=icon, finalize=True, resizable=True, margins=(0, 0),
         layout=gui.generate_layout(
-            circle_size=circle_size,
+            preview_size=preview_size,
             filters_plot_size=filters_plot_size,
             img_preview_size=img_preview_size,
             tab3_overexposure_limit=tab3_overexposure_limit,
@@ -232,9 +231,12 @@ def launch_window(lang: str):
     update_svo_status()
     request_catalog('facilities')
 
-    # Setting default color preview circle
-    tab1_preview = window0['tab1_graph'].DrawCircle(circle_coord, circle_r, fill_color='black', line_color=None)
-    tab3_preview = window0['tab3_graph'].DrawCircle(circle_coord, circle_r, fill_color='black', line_color=None)
+    # Setting default color previews
+    blank_preview = cp.encode_preview_png(
+        cp.build_color_preview_numpy([0, 0, 0], None)
+    )
+    for prefix in ('tab1', 'tab3'):
+        window0[f'{prefix}_preview'].update(data=blank_preview)
 
     # Setting plots templates
     limit_to_vis = False
@@ -387,8 +389,25 @@ def launch_window(lang: str):
             window2.bring_to_front()
         refresh_format_color_output()
 
-    def update_color_output(prefix: str, color: ac.ColorPoint, settings: ac.DisplaySettings) -> str:
-        """ Updates the HTML color and R/G/B channel fields of a color preview. """
+    def update_preview(
+        prefix: str,
+        color: ac.ColorPoint,
+        settings: ac.DisplaySettings,
+        obj_name: ObjectName | None,
+    ) -> None:
+        """ Renders the color preview image with the current object name. """
+        name = obj_name.indexed_name(lang) if obj_name is not None else ''
+        note = obj_name.note(lang) if obj_name is not None else ''
+        image = cp.render_color_preview_numpy(color, settings, name, note)
+        window0[f'{prefix}_preview'].update(data=image)
+
+    def update_color_output(
+        prefix: str,
+        color: ac.ColorPoint,
+        settings: ac.DisplaySettings,
+        obj_name: ObjectName | None,
+    ) -> str:
+        """ Updates the preview image and R/G/B channel fields of a color preview. """
         html = color.to_html(settings)
         rendered, uncertainty = color.render(settings)
         channels = np.clip(np.asarray(rendered, dtype=float), 0., 1.)
@@ -397,7 +416,7 @@ def launch_window(lang: str):
             else np.asarray(uncertainty.standard_deviation, dtype=float)
         )
         color_output_state[prefix] = (color, settings)
-        window0[f'{prefix}_html'].update(html)
+        update_preview(prefix, color, settings, obj_name)
         for index, channel in enumerate(('r', 'g', 'b')):
             error = None if standard_deviation is None else float(standard_deviation[index])
             window0[f'{prefix}_{channel}'].update(aux.format_measurement(float(channels[index]), error))
@@ -539,21 +558,20 @@ def launch_window(lang: str):
         elif event in tr.langs:
             lang = tr.langs[event]
             window0 = gui.translate_win0(window0, tab1_loaded, tab1_albedo_note, tab2_vis, lang)
-            match values['-currentTab-']:
-                case 'tab1':
-                    if tab1_obj_name:
-                        window['tab1_title2'].update(tab1_obj_name.indexed_name(lang))
-                    tab1_displayed_namesDB = db.obj_names_dict(objectsDB, values['tab1_tag_filter'], values['tab1_searched'], lang)
-                    tab1_displayed_names_tuple = tuple(tab1_displayed_namesDB.keys())
-                    if tab1_obj_name and values['tab1_searched'] == '':
-                        # object name could be not on the list during global search (ValueError) or if no object selected (TypeError)
-                        tab1_index = tab1_displayed_names_tuple.index(tab1_obj_name(lang))
-                        window['tab1_list'].update(tab1_displayed_names_tuple, set_to_index=tab1_index, scroll_to_index=tab1_index)
-                    else:
-                        window['tab1_list'].update(tab1_displayed_names_tuple)
-                case 'tab3':
-                    if tab3_obj_name:
-                        window['tab3_title2'].update(tab3_obj_name.indexed_name(lang))
+            for prefix, obj_name in (('tab1', tab1_obj_name), ('tab3', tab3_obj_name)):
+                state = color_output_state.get(prefix)
+                if obj_name is not None and state is not None:
+                    color, settings = state
+                    update_preview(prefix, color, settings, obj_name)
+            if values['-currentTab-'] == 'tab1':
+                tab1_displayed_namesDB = db.obj_names_dict(objectsDB, values['tab1_tag_filter'], values['tab1_searched'], lang)
+                tab1_displayed_names_tuple = tuple(tab1_displayed_namesDB.keys())
+                if tab1_obj_name and values['tab1_searched'] == '':
+                    # object name could be not on the list during global search (ValueError) or if no object selected (TypeError)
+                    tab1_index = tab1_displayed_names_tuple.index(tab1_obj_name(lang))
+                    window['tab1_list'].update(tab1_displayed_names_tuple, set_to_index=tab1_index, scroll_to_index=tab1_index)
+                else:
+                    window['tab1_list'].update(tab1_displayed_names_tuple)
             if window1:
                 window1 = gui.translate_win1(window1, lang)
                 tab1_tab3_fig, tab1_tab3_fig_canvas_agg = tab1_tab3_update_plot(
@@ -700,12 +718,11 @@ def launch_window(lang: str):
 
                     if event in tab1_recalc_body_events:
 
-                        # Getting ObjectName and updating title
+                        # Getting ObjectName
                         try:
                             tab1_obj_name = namesDB[lang][values['tab1_list'][0]]
                         except KeyError:
                             continue
-                        window['tab1_title2'].update(tab1_obj_name.indexed_name(lang))
 
                         # Spectral data import and processing
                         tab1_body = DatabaseEntry(tab1_obj_name, objectsDB[tab1_obj_name])
@@ -733,10 +750,7 @@ def launch_window(lang: str):
                             maximize_brightness=values['-MaximizeBrightness-'] or tab1_estimated is None,
                             scale_factor=_safe_scale_factor(values['-ScaleFactor-']),
                         )
-                        tab1_html = update_color_output('tab1', tab1_color_rgb, settings)
-
-                        # Output
-                        window['tab1_graph'].TKCanvas.itemconfig(tab1_preview, fill=tab1_html)
+                        tab1_html = update_color_output('tab1', tab1_color_rgb, settings, tab1_obj_name)
 
                         # Setting of notes
                         tab1_albedo_note = tr.gui_blank_note
@@ -951,12 +965,11 @@ def launch_window(lang: str):
 
                 if event in tab3_recalc_spectrum_events:
 
-                    # Spectral data processing, updating title and surface radiance
+                    # Spectral data processing and updating surface radiance
                     plot_current = True
                     tab3_spectrum = blackbody_spectrum(ac.visible_range, values['tab3_slider1'], values['tab3_slider2'], values['tab3_slider3'])
                     update_tab3_radiance(tab3_spectrum, tab3_filter_id)
                     tab3_obj_name = ObjectName(str(tab3_spectrum.name))
-                    window['tab3_title2'].update(tab3_obj_name.indexed_name(lang))
 
                 if event in tab3_recalc_color_events and tab3_spectrum is not None:
 
@@ -995,10 +1008,7 @@ def launch_window(lang: str):
                         maximize_brightness=values['-MaximizeBrightness-'],
                         scale_factor=_safe_scale_factor(values['-ScaleFactor-']),
                     )
-                    tab3_html = update_color_output('tab3', tab3_color_rgb, settings)
-
-                    # Output
-                    window['tab3_graph'].TKCanvas.itemconfig(tab3_preview, fill=tab3_html)
+                    tab3_html = update_color_output('tab3', tab3_color_rgb, settings, tab3_obj_name)
 
                     # Dynamical plotting
                     if window1:

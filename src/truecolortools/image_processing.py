@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image
 from tifffile import imwrite
 
+import truecolortools.auxiliary as aux
 import truecolortools.image_import as ii
 from truecolortools.core import sun_norm
 
@@ -135,7 +136,7 @@ def image_parser(
 def color_image_to_bytes(img: ac.ColorImage, settings: ac.DisplaySettings) -> bytes:
     """ Renders a linear color image and encodes it as PNG bytes for the GUI. """
     rendered, _ = img.render(settings)
-    arr = np.round(np.clip(rendered, 0, 1) * 255).astype('uint8')
+    arr = aux.to_rgb_uint8(rendered)
     bio = BytesIO()
     Image.fromarray(arr.T).save(bio, format='png')
     return bio.getvalue()
@@ -146,10 +147,10 @@ supported_formats = ('JPEG int8', 'PNG int8', 'TIFF int16', 'TIFF int32', 'TIFF 
 def save_image(arr: np.ndarray, format: str, image_name: str):
     match format:
         case 'JPEG int8':
-            arr = np.round(np.clip(arr, 0, 1) * 255).astype('uint8')
+            arr = aux.to_rgb_uint8(arr)
             Image.fromarray(arr.T).save(image_name + '.jpg', quality=95)
         case 'PNG int8':
-            arr = np.round(np.clip(arr, 0, 1) * 255).astype('uint8')
+            arr = aux.to_rgb_uint8(arr)
             Image.fromarray(arr.T).save(image_name + '.png', optimize=True)
         case 'TIFF int16':
             arr = np.round(np.clip(arr, 0, 1) * 65535).astype('uint16')
