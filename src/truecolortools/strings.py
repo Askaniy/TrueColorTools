@@ -155,16 +155,10 @@ gui_sphe_tooltip = {
     'de': 'Verhältnis von gestreutem zu einfallendem Licht über alle Richtungen',
     'ar': 'نسبة الضوء المشتت إلى الضوء الساقط في جميع الاتجاهات'
 }
-gui_sun_multiply_splitted = {
-    'en': ('Multiply by Solar', 'spectrum'),
-    'ru': ('Умножить на спектр', 'Солнца'),
-    'de': ('Multiplikation mit', 'dem Sonnenspektrum'),
-    'ar': ('الضرب في الطيف', 'الشمسي')
-}
 gui_sun_multiply = {
     'en': 'Multiply by Solar spectrum',
     'ru': 'Умножить на спектр Солнца',
-    'de': 'Multiplikation mit dem Sonnenspektrum',
+    'de': 'Mit Sonnenspektrum multiplizieren',
     'ar': 'الضرب في الطيف الشمسي'
 }
 gui_sun_multiply_tooltip = {
@@ -173,17 +167,23 @@ gui_sun_multiply_tooltip = {
     'de': 'Simuliert die Reflexion des Sonnenlichts durch Multiplikation der Albedo (I/F) mit dem Sonnenspektrum',
     'ar': 'يحاكي انعكاس ضوء الشمس عن طريق ضرب البياض (I/F) في الطيف الشمسي'
 }
+gui_show_color_uncertainty = {
+    'en': 'Show color uncertainty',
+    'ru': 'Показывать ошибку цвета',
+    'de': 'Farbunsicherheit anzeigen',
+    'ar': 'إظهار عدم اليقين في اللون'
+}
 #gui_interp = {
 #    'en': ['Interpolator/extrapolator', 'old', 'new'],
 #    'ru': ['Интер/экстраполятор', 'старый', 'новый'],
 #    'de': ['Interpolation/Extrapolation', 'alt', 'neu'],
 #    'ar': ['مستكمل داخلي خارجي', 'قديم', 'جديد']
 #}
-gui_formatting = {
-    'en': 'Output formatting',
-    'ru': 'Форматирование',
-    'de': 'Ausgabeformatierung',
-    'ar': 'تنسيق المخرجات'
+gui_color_details = {
+    'en': 'Color details',
+    'ru': 'Детали цвета',
+    'de': 'Farbdetails',
+    'ar': 'تفاصيل اللون'
 }
 gui_color_depth = {
     'en': 'Color depth (bit)',
@@ -197,13 +197,19 @@ gui_rnd = {
     'de': 'Dezimalstellen',
     'ar': 'المنازل العشرية'
 }
-gui_format_color_output = {
-    'en': 'Format color output',
-    'ru': 'Форматировать цвет',
-    'de': 'Farbausgabe formatieren',
-    'ar': 'تنسيق إخراج اللون'
+gui_copy_html_color = {
+    'en': 'Copy HTML color code',
+    'ru': 'Скопировать HTML-код',
+    'de': 'HTML-Farbcode kopieren',
+    'ar': 'نسخ رمز لون HTML'
 }
-gui_format_color_output_note = {
+gui_show_color_details = {
+    'en': 'Show color details',
+    'ru': 'Показать детали цвета',
+    'de': 'Farbdetails anzeigen',
+    'ar': 'إظهار تفاصيل اللون'
+}
+gui_color_details_note = {
     'en': 'These settings apply to exported tables and text.',
     'ru': 'Эти настройки применяются к экспортируемым таблицам и тексту.',
     'de': 'Diese Einstellungen gelten für exportierte Tabellen und Texte.',

@@ -75,20 +75,11 @@ def generate_plot_layout(lang: str, plot_size: tuple[int, int], limit_to_vis: bo
         [sg.Canvas(size=plot_size, key='W1_canvas')],
     ]
 
-def generate_format_color_output_layout(lang: str, bit_depth: int, rounding: int):
-    """ Layout of the separate window with the format color output settings. """
+def generate_color_details_layout(lang: str, bit_depth: int, rounding: int):
+    """ Layout of the separate Color details window, shared by tabs 1 and 3. """
+    title_font = (sg.DEFAULT_FONT[0], 12)
     return [
-        [sg.Text(tr.gui_format_color_output_note[lang], key='W2_note', size=(42, None))],
-        [sg.T()],
-        [
-            sg.Text(tr.gui_color_depth[lang], key='W2_bitDepthText'),
-            sg.InputText(str(bit_depth), size=1, expand_x=True, enable_events=True, key='W2_bitDepth'),
-        ],
-        [
-            sg.Text(tr.gui_rnd[lang], key='W2_roundingText'),
-            sg.InputText(str(rounding), size=1, expand_x=True, enable_events=True, key='W2_rounding'),
-        ],
-        [sg.T()],
+        [sg.Text('', key='W2_heading', size=(42, None), justification='center', font=title_font)],
         [sg.Graph(canvas_size=(220, 44), graph_bottom_left=(0, 0), graph_top_right=(220, 44), background_color=bg_color, key='W2_swatch')],
         [
             sg.Text(tr.gui_html_color[lang], key='W2_htmlText'),
@@ -97,6 +88,33 @@ def generate_format_color_output_layout(lang: str, bit_depth: int, rounding: int
         [
             sg.Text(tr.gui_rgb[lang], key='W2_rgbText'),
             _readonly_input('', 'W2_rgb'),
+        ],
+        [
+            sg.Text(tr.gui_r_channel[lang], key='W2_rText'),
+            _readonly_input('', 'W2_r'),
+        ],
+        [
+            sg.Text(tr.gui_g_channel[lang], key='W2_gText'),
+            _readonly_input('', 'W2_g'),
+        ],
+        [
+            sg.Text(tr.gui_b_channel[lang], key='W2_bText'),
+            _readonly_input('', 'W2_b'),
+        ],
+        [
+            sg.Input('', size=18, expand_x=False, enable_events=True, key='W2_filter'),
+            sg.Text(':', key='W2_filter_colon'),
+            _readonly_input('', 'W2_convolved'),
+        ],
+        [sg.T()],
+        [sg.Text(tr.gui_color_details_note[lang], key='W2_note', size=(42, None))],
+        [
+            sg.Text(tr.gui_color_depth[lang], key='W2_bitDepthText'),
+            sg.InputText(str(bit_depth), size=1, expand_x=True, enable_events=True, key='W2_bitDepth'),
+        ],
+        [
+            sg.Text(tr.gui_rnd[lang], key='W2_roundingText'),
+            sg.InputText(str(rounding), size=1, expand_x=True, enable_events=True, key='W2_rounding'),
         ],
         [sg.T()],
         [sg.Push(), sg.Button(tr.gui_close[lang], key='W2_close'), sg.Push()],
@@ -166,9 +184,6 @@ def generate_layout(
         [sg.Text(tr.gui_albedo_mode[lang], key='-AlbedoModeText-')],
         [sg.Radio(tr.gui_geom[lang], 'brRadio', enable_events=True, default=brGeom, key='-AlbedoMode1-', tooltip=tr.gui_geom_tooltip[lang])],
         [sg.Radio(tr.gui_sphe[lang], 'brRadio', enable_events=True, default=not brGeom, key='-AlbedoMode2-', tooltip=tr.gui_sphe_tooltip[lang])],
-        [sg.T()],
-        [sg.Checkbox(tr.gui_sun_multiply_splitted[lang][0], enable_events=True, default=False, key='-SunMultiply0-', tooltip=tr.gui_sun_multiply_tooltip[lang])],
-        [sg.Text(tr.gui_sun_multiply_splitted[lang][1], key='-SunMultiply1-', tooltip=tr.gui_sun_multiply_tooltip[lang])],
     ])
 
     tab1_col1 = [
@@ -187,24 +202,12 @@ def generate_layout(
     tab1_col2 = [
         [sg.Image(background_color=bg_color, size=preview_size, key='tab1_preview')],
         [sg.T(key='tab1_albedo_note')],
-        [
-            sg.Text(tr.gui_r_channel[lang], key='tab1_r_text'),
-            _readonly_input('', 'tab1_r'),
-        ],
-        [
-            sg.Text(tr.gui_g_channel[lang], key='tab1_g_text'),
-            _readonly_input('', 'tab1_g'),
-        ],
-        [
-            sg.Text(tr.gui_b_channel[lang], key='tab1_b_text'),
-            _readonly_input('', 'tab1_b'),
-        ],
-        [
-            sg.Input(tab1_filter_id, size=18, expand_x=False, enable_events=True, key='tab1_in_filter'),
-            sg.Text(':', key='tab1_filter_colon'),
-            _readonly_input('', 'tab1_convolved'),
-        ],
-        [sg.Button(button_text=tr.gui_format_color_output[lang], size=button_size, key='tab1_format_output')],
+        [sg.Column([
+            [sg.Checkbox(tr.gui_show_color_uncertainty[lang], enable_events=True, default=True, key='-ShowUncertainty-')],
+            [sg.Checkbox(tr.gui_sun_multiply[lang], enable_events=True, default=False, key='-SunMultiply0-', tooltip=tr.gui_sun_multiply_tooltip[lang])],
+        ], size=(preview_size[0], 52), element_justification='left')],
+        [sg.Button(button_text=tr.gui_copy_html_color[lang], size=button_size, key='tab1_copy_html')],
+        [sg.Button(button_text=tr.gui_show_color_details[lang], size=button_size, key='tab1_format_output')],
         [sg.T()],
         [sg.Button(button_text=tr.gui_spectral_plot[lang], size=button_size, key='tab1_plot')],
         [sg.Button(button_text=tr.gui_pin[lang], size=button_size, key='tab1_pin')],
@@ -356,19 +359,8 @@ def generate_layout(
     tab3_col2 = [
         [sg.Image(background_color=bg_color, size=preview_size, key='tab3_preview')],
         [sg.T()],
-        [
-            sg.Text(tr.gui_r_channel[lang], key='tab3_r_text'),
-            _readonly_input('', 'tab3_r'),
-        ],
-        [
-            sg.Text(tr.gui_g_channel[lang], key='tab3_g_text'),
-            _readonly_input('', 'tab3_g'),
-        ],
-        [
-            sg.Text(tr.gui_b_channel[lang], key='tab3_b_text'),
-            _readonly_input('', 'tab3_b'),
-        ],
-        [sg.Button(button_text=tr.gui_format_color_output[lang], size=button_size, key='tab3_format_output')],
+        [sg.Button(button_text=tr.gui_copy_html_color[lang], size=button_size, key='tab3_copy_html')],
+        [sg.Button(button_text=tr.gui_show_color_details[lang], size=button_size, key='tab3_format_output')],
         [sg.T()],
         [sg.Button(button_text=tr.gui_spectral_plot[lang], size=button_size, key='tab3_plot')],
         [sg.Button(button_text=tr.gui_pin[lang], size=button_size, key='tab3_pin')],
@@ -463,17 +455,15 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     window['-AlbedoModeText-'].update(tr.gui_albedo_mode[lang])
     window['-AlbedoMode1-'].update(text=tr.gui_geom[lang])
     window['-AlbedoMode2-'].update(text=tr.gui_sphe[lang])
-    window['-SunMultiply0-'].update(text=tr.gui_sun_multiply_splitted[lang][0])
-    window['-SunMultiply1-'].update(tr.gui_sun_multiply_splitted[lang][1])
+    window['-SunMultiply0-'].update(text=tr.gui_sun_multiply[lang])
+    window['-ShowUncertainty-'].update(text=tr.gui_show_color_uncertainty[lang])
     #window['tab1_title1'].update(tr.gui_database[lang])
     window['tab1_tag_filterN'].update(tr.gui_tag_filter[lang])
     window['tab1_searchN'].update(tr.gui_search[lang])
     window['tab1_(re)load'].update(tr.gui_reload[lang] if tab1_loaded else tr.gui_load[lang])
     window['tab1_albedo_note'].update(tab1_albedo_note[lang])
-    window['tab1_r_text'].update(tr.gui_r_channel[lang])
-    window['tab1_g_text'].update(tr.gui_g_channel[lang])
-    window['tab1_b_text'].update(tr.gui_b_channel[lang])
-    window['tab1_format_output'].update(tr.gui_format_color_output[lang])
+    window['tab1_copy_html'].update(tr.gui_copy_html_color[lang])
+    window['tab1_format_output'].update(tr.gui_show_color_details[lang])
     window['tab1_plot'].update(tr.gui_spectral_plot[lang])
     window['tab1_pin'].update(tr.gui_pin[lang])
     window['tab1_clear'].update(tr.gui_clear[lang])
@@ -516,10 +506,8 @@ def translate_win0(window: sg.Window, tab1_loaded: bool, tab1_albedo_note: dict[
     window['tab3_overexposure_text'].update(tr.gui_overexposure_limit[lang])
     window['tab3_dimension2'].update(tr.gui_dimension[lang])
     window['tab3_in_filter_text'].update(tr.gui_in_filter[lang])
-    window['tab3_r_text'].update(tr.gui_r_channel[lang])
-    window['tab3_g_text'].update(tr.gui_g_channel[lang])
-    window['tab3_b_text'].update(tr.gui_b_channel[lang])
-    window['tab3_format_output'].update(tr.gui_format_color_output[lang])
+    window['tab3_copy_html'].update(tr.gui_copy_html_color[lang])
+    window['tab3_format_output'].update(tr.gui_show_color_details[lang])
     window['tab3_plot'].update(tr.gui_spectral_plot[lang])
     window['tab3_pin'].update(tr.gui_pin[lang])
     window['tab3_clear'].update(tr.gui_clear[lang])
@@ -540,11 +528,14 @@ def translate_win1(window: sg.Window, lang: str):
     return window
 
 def translate_win2(window: sg.Window, lang: str):
-    window.set_title(tr.gui_formatting[lang])
-    window['W2_note'].update(tr.gui_format_color_output_note[lang])
+    window.set_title(tr.gui_color_details[lang])
+    window['W2_note'].update(tr.gui_color_details_note[lang])
     window['W2_bitDepthText'].update(tr.gui_color_depth[lang])
     window['W2_roundingText'].update(tr.gui_rnd[lang])
     window['W2_htmlText'].update(tr.gui_html_color[lang])
     window['W2_rgbText'].update(tr.gui_rgb[lang])
+    window['W2_rText'].update(tr.gui_r_channel[lang])
+    window['W2_gText'].update(tr.gui_g_channel[lang])
+    window['W2_bText'].update(tr.gui_b_channel[lang])
     window['W2_close'].update(tr.gui_close[lang])
     return window

@@ -74,7 +74,8 @@ def _render_rgb(
 
 
 def preview_palette(
-    color: ac.ColorPoint, settings: ac.DisplaySettings,
+    color: ac.ColorPoint, settings: ac.DisplaySettings, *,
+    show_errors: bool = True,
 ) -> tuple[npt.NDArray[np.uint8], npt.NDArray[np.uint8] | None, str]:
     """
     Returns central RGB, optional six error RGBs, and the HTML color.
@@ -89,6 +90,8 @@ def preview_palette(
     )
     center_rgb = _render_rgb(working, settings)
     html = working.to_html(settings)
+    if not show_errors:
+        return center_rgb, None, html
     error_colors = working.error_colors(sigma=ERROR_SIGMA)
     if error_colors is None:
         return center_rgb, None, html
@@ -263,7 +266,7 @@ def _draw_text_overlay(
     return np.array(Image.alpha_composite(image, overlay), dtype=np.uint8)
 
 
-def build_color_preview_numpy(
+def build_color_preview(
     center_rgb: npt.ArrayLike, error_rgbs: npt.ArrayLike | None,
     name: str = '', note: str = '', *,
     html: str = '',
@@ -314,14 +317,17 @@ def encode_preview_png(rgba: npt.NDArray[np.uint8]) -> bytes:
     return buffer.getvalue()
 
 
-def render_color_preview_numpy(
+def render_color_preview(
     color: ac.ColorPoint, settings: ac.DisplaySettings,
     name: str = '', note: str = '', *,
     labels: bool = True,
+    show_uncertainty: bool = True,
 ) -> bytes:
     """ Renders a preview with the NumPy rasterizer and returns PNG bytes. """
-    center_rgb, error_rgbs, html = preview_palette(color, settings)
-    rgba = build_color_preview_numpy(
+    center_rgb, error_rgbs, html = preview_palette(
+        color, settings, show_errors=show_uncertainty,
+    )
+    rgba = build_color_preview(
         center_rgb, error_rgbs, name, note, html=html, labels=labels,
     )
     return encode_preview_png(rgba)

@@ -172,28 +172,33 @@ def test_gui_layout_smoke():
 
     keys = _layout_keys(layout)
     assert len(keys) == len(set(keys))
-    assert {'tab1_preview', 'tab1_r', 'tab1_g', 'tab1_b'} <= set(keys)
+    assert 'tab1_preview' in keys
     assert 'tab1_html' not in keys
     assert 'tab1_title2' not in keys
-    assert 'tab1_format_output' in keys
-    assert {'tab1_in_filter', 'tab1_convolved'} <= set(keys)
+    assert {'tab1_copy_html', 'tab1_format_output'} <= set(keys)
+    assert '-ShowUncertainty-' in keys
+    assert {'tab1_r', 'tab1_g', 'tab1_b', 'tab1_in_filter', 'tab1_convolved'}.isdisjoint(keys)
+    assert {'tab3_r', 'tab3_g', 'tab3_b'}.isdisjoint(keys)
     assert 'tab1_apply_filter' not in keys
-    assert {'tab3_preview', 'tab3_r', 'tab3_g', 'tab3_b'} <= set(keys)
+    assert 'tab3_preview' in keys
     assert 'tab3_html' not in keys
     assert 'tab3_title2' not in keys
     assert {'tab3_radiance_text', 'tab3_radiance', 'tab3_dimension1'} <= set(keys)
     assert 'tab3_in_filter' in keys
     assert 'tab3_apply_filter' not in keys
-    assert 'tab3_format_output' in keys
+    assert {'tab3_copy_html', 'tab3_format_output'} <= set(keys)
     assert 'tab3_convolved' not in keys
-    # Output formatting now lives in its own window.
+    # Color details and output settings live in their own window.
     assert '-bitDepth-' not in keys
     assert '-rounding-' not in keys
     assert 'tab2_apply_filters' not in keys
     assert {'tab2_slope_bounds_text', 'tab2_slope_min', 'tab2_slope_max'} <= set(keys)
 
 
-def test_format_color_output_layout_smoke():
-    keys = set(_layout_keys(gui.generate_format_color_output_layout('en', 1, 3)))
-    assert {'W2_bitDepth', 'W2_rounding', 'W2_html', 'W2_rgb', 'W2_swatch', 'W2_close'} <= keys
+def test_color_details_layout_smoke():
+    keys = set(_layout_keys(gui.generate_color_details_layout('en', 1, 3)))
+    assert {
+        'W2_bitDepth', 'W2_rounding', 'W2_html', 'W2_rgb', 'W2_swatch', 'W2_close',
+        'W2_heading', 'W2_r', 'W2_g', 'W2_b', 'W2_filter', 'W2_convolved',
+    } <= keys
     assert 'W2_title' not in keys

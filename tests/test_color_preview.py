@@ -107,7 +107,7 @@ def test_sector_order_matches_error_axes():
         [188, 161, 124], [188, 136, 124],
         [188, 149, 136], [188, 149, 110],
     ], dtype=np.uint8)
-    rgba = cp.build_color_preview_numpy(LIGHT_CENTER, errors, labels=False)
+    rgba = cp.build_color_preview(LIGHT_CENTER, errors, labels=False)
     for sector, error_index in enumerate(cp.SECTOR_ERROR_ORDER):
         x, y = _ring_sample(sector)
         np.testing.assert_array_equal(
@@ -116,10 +116,10 @@ def test_sector_order_matches_error_axes():
 
 
 def test_long_name_fits_inner_circle_with_errors():
-    plain = cp.build_color_preview_numpy(
+    plain = cp.build_color_preview(
         LIGHT_CENTER, GRAY_SECTORS, labels=False
     )
-    titled = cp.build_color_preview_numpy(
+    titled = cp.build_color_preview(
         LIGHT_CENTER,
         GRAY_SECTORS,
         name='2MASSW J0746425+200032',
@@ -136,10 +136,10 @@ def test_long_name_fits_inner_circle_with_errors():
 def test_text_contrast_uses_center_only():
     for center_value, expect_darker in ((200, True), (20, False)):
         center_rgb = np.full(CHANNELS, center_value, dtype=np.uint8)
-        plain = cp.build_color_preview_numpy(
+        plain = cp.build_color_preview(
             center_rgb, GRAY_SECTORS, labels=False
         )
-        labeled = cp.build_color_preview_numpy(center_rgb, GRAY_SECTORS)
+        labeled = cp.build_color_preview(center_rgb, GRAY_SECTORS)
         changed = _rgb_changed(labeled, plain)
         assert changed.any()
         before = plain[changed][:, :CHANNELS]
@@ -151,10 +151,10 @@ def test_text_contrast_uses_center_only():
 
 
 def test_name_is_opaque_and_secondary_text_is_translucent():
-    plain = cp.build_color_preview_numpy(
+    plain = cp.build_color_preview(
         LIGHT_CENTER, GRAY_SECTORS, labels=False
     )
-    decorated = cp.build_color_preview_numpy(
+    decorated = cp.build_color_preview(
         LIGHT_CENTER, GRAY_SECTORS, name='Earth',
         html='#bc957c', labels=True,
     )
@@ -180,7 +180,7 @@ def test_name_is_opaque_and_secondary_text_is_translucent():
 def test_integration_preview_with_uncertainty():
     color = _uncertain_color()
     settings = _display_settings()
-    data = cp.render_color_preview_numpy(color, settings, 'Earth')
+    data = cp.render_color_preview(color, settings, 'Earth')
     assert data.startswith(b'\x89PNG\r\n\x1a\n')
     with Image.open(BytesIO(data)) as image:
         assert image.size == (SIZE, SIZE)
@@ -196,8 +196,26 @@ def test_integration_preview_with_uncertainty():
         pixels[sample_y, round(cp.CENTER)],
         (*center_rgb, cp.MAX_CHANNEL_VALUE),
     )
-    plain_pixels = _decode(cp.render_color_preview_numpy(color, settings))
+    plain_pixels = _decode(cp.render_color_preview(color, settings))
     assert _rgb_changed(pixels, plain_pixels).any()
+
+
+def test_integration_preview_can_hide_uncertainty():
+    color = _uncertain_color()
+    settings = _display_settings()
+    with_ring = _decode(cp.render_color_preview(color, settings, 'Earth'))
+    no_ring = _decode(cp.render_color_preview(
+        color, settings, 'Earth', show_uncertainty=False,
+    ))
+    center_rgb, error_rgbs, _ = cp.preview_palette(
+        color, settings, show_errors=False,
+    )
+    assert error_rgbs is None
+    x, y = _ring_sample(0)
+    np.testing.assert_array_equal(
+        no_ring[y, x], (*center_rgb, cp.MAX_CHANNEL_VALUE),
+    )
+    assert _rgb_changed(with_ring, no_ring).any()
 
 
 def test_integration_preview_without_uncertainty_long_name():
@@ -205,7 +223,7 @@ def test_integration_preview_without_uncertainty_long_name():
     note = 'Trailing side'
     color = ac.ColorPoint([0.18, 0.22, 0.28], color_system=_color_system())
     settings = _display_settings()
-    pixels = _decode(cp.render_color_preview_numpy(color, settings, name, note))
+    pixels = _decode(cp.render_color_preview(color, settings, name, note))
     assert pixels.shape == (SIZE, SIZE, CHANNELS + 1)
     np.testing.assert_array_equal(pixels[0, 0], np.zeros(CHANNELS + 1))
 
@@ -216,8 +234,8 @@ def test_integration_preview_without_uncertainty_long_name():
         pixels[y, x], (*center_rgb, cp.MAX_CHANNEL_VALUE),
     )
 
-    plain = cp.build_color_preview_numpy(center_rgb, None)
-    titled = cp.build_color_preview_numpy(
+    plain = cp.build_color_preview(center_rgb, None)
+    titled = cp.build_color_preview(
         center_rgb, None, name, note, html=html,
     )
     changed = _rgb_changed(titled, plain)

@@ -14,9 +14,7 @@ from sigfig import round as sigfig_round
 
 
 def use_white_text(rgb: npt.ArrayLike) -> bool:
-    """
-    Chooses white or black text for a display-ready RGB background.
-    """
+    """ Chooses white or black text for a display-ready RGB background. """
     return bool(np.mean(np.asarray(rgb, dtype=np.float64)) < 0.5)
 
 

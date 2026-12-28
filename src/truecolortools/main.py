@@ -126,7 +126,7 @@ def launch_window(lang: str):
     preview_size = (cp.PREVIEW_SIZE, cp.PREVIEW_SIZE)
     img_preview_size = (256, 128)
     img_preview_area = img_preview_size[0] * img_preview_size[1]
-    window0_size = (1120, 640)
+    window0_size = (1120, 700)
 
     # Plots configuration
     spectra_dpi = 100
@@ -167,11 +167,12 @@ def launch_window(lang: str):
             facilities=tab4_facilities,
         )
     )
-    # Creating the plot and format-color-output window stubs
+    # Creating the plot and color-details window stubs
     window1 = None
     window2 = None
     format_source: str | None = None
     color_output_state: dict[str, tuple[ac.ColorPoint, ac.DisplaySettings]] = {}
+    color_output_names: dict[str, ObjectName | None] = {}
     tab1_tab3_fig = tab1_tab3_fig_canvas_agg = None
     tab2_fig = tab2_fig_canvas_agg = None
     tab4_fig = tab4_fig_canvas_agg = None
@@ -233,7 +234,7 @@ def launch_window(lang: str):
 
     # Setting default color previews
     blank_preview = cp.encode_preview_png(
-        cp.build_color_preview_numpy([0, 0, 0], None)
+        cp.build_color_preview([0, 0, 0], None)
     )
     for prefix in ('tab1', 'tab3'):
         window0[f'{prefix}_preview'].update(data=blank_preview)
@@ -355,16 +356,45 @@ def launch_window(lang: str):
 
     tab4_update_plot(lang, force=True)
 
-    def refresh_format_color_output() -> None:
+    def update_channel_fields(prefix: str, color: ac.ColorPoint, settings: ac.DisplaySettings) -> None:
+        """ Updates the R/G/B channel fields in the color details window. """
+        if window2 is None or format_source != prefix:
+            return
+        rendered, uncertainty = color.render(settings)
+        channels = np.clip(np.asarray(rendered, dtype=float), 0., 1.)
+        standard_deviation = (
+            None if uncertainty is None
+            else np.asarray(uncertainty.standard_deviation, dtype=float)
+        )
+        for index, channel in enumerate(('r', 'g', 'b')):
+            error = None if standard_deviation is None else float(standard_deviation[index])
+            window2[f'W2_{channel}'].update(aux.format_measurement(float(channels[index]), error))
+
+    def refresh_color_details() -> None:
         """ Shows the current object's color with the global output settings. """
         if window2 is None:
             return
         swatch = window2['W2_swatch']
         swatch.erase()
+        obj_name = None if format_source is None else color_output_names.get(format_source)
+        if obj_name is None:
+            heading = ''
+        else:
+            name = obj_name.indexed_name(lang)
+            note = obj_name.note(lang)
+            heading = f'{name}: {note}' if name and note else (name or note)
+        window2['W2_heading'].update(heading)
+        wrap_width = window2['W2_note'].Widget.winfo_width()
+        window2['W2_heading'].Widget.configure(
+            wraplength=wrap_width if wrap_width > 50 else 300,
+            justify='center',
+        )
         state = None if format_source is None else color_output_state.get(format_source)
         if state is None:
             window2['W2_html'].update('')
             window2['W2_rgb'].update('')
+            for channel in ('r', 'g', 'b'):
+                window2[f'W2_{channel}'].update('')
             return
         color, settings = state
         html = color.to_html(settings)
@@ -374,20 +404,41 @@ def launch_window(lang: str):
         window2['W2_html'].update(html)
         window2['W2_rgb'].update(rgb)
         swatch.draw_rectangle((0, 0), (220, 44), fill_color=html, line_color=html)
+        update_channel_fields(format_source or '', color, settings)
 
-    def open_format_color_output(source: str) -> None:
-        """ Opens the settings window for the selected tab or focuses it. """
+    def update_color_details_source(source: str) -> None:
+        """ Updates the details window's filter field and photometry for a tab. """
+        if window2 is None:
+            return
+        if source == 'tab1':
+            filter_id = tab1_filter_id
+            spectrum = tab1_spectrum
+        elif source == 'tab3':
+            filter_id = tab3_filter_id
+            spectrum = tab3_spectrum
+        else:
+            return
+        window2['W2_filter'].update(filter_id)
+        if filter_id and spectrum is not None:
+            update_synthetic_measurement(source, spectrum, filter_id)
+        else:
+            window2['W2_convolved'].update('')
+        refresh_color_details()
+
+    def open_color_details(source: str) -> None:
+        """ Opens the unified color details window for the selected tab or focuses it. """
         nonlocal window2, format_source
         format_source = source
         if window2 is None:
             window2 = sg.Window(
-                tr.gui_formatting[lang],
-                gui.generate_format_color_output_layout(lang, bit_depth, rounding),
+                tr.gui_color_details[lang],
+                gui.generate_color_details_layout(lang, bit_depth, rounding),
                 icon=icon, finalize=True, element_justification='center', modal=False,
             )
+            window2.TKroot.update_idletasks()
         else:
             window2.bring_to_front()
-        refresh_format_color_output()
+        update_color_details_source(source)
 
     def update_preview(
         prefix: str,
@@ -398,7 +449,13 @@ def launch_window(lang: str):
         """ Renders the color preview image with the current object name. """
         name = obj_name.indexed_name(lang) if obj_name is not None else ''
         note = obj_name.note(lang) if obj_name is not None else ''
-        image = cp.render_color_preview_numpy(color, settings, name, note)
+        show_uncertainty = (
+            bool(window0.ReturnValuesDictionary.get('-ShowUncertainty-', True))
+            if prefix == 'tab1' else True
+        )
+        image = cp.render_color_preview(
+            color, settings, name, note, show_uncertainty=show_uncertainty,
+        )
         window0[f'{prefix}_preview'].update(data=image)
 
     def update_color_output(
@@ -409,30 +466,24 @@ def launch_window(lang: str):
     ) -> str:
         """ Updates the preview image and R/G/B channel fields of a color preview. """
         html = color.to_html(settings)
-        rendered, uncertainty = color.render(settings)
-        channels = np.clip(np.asarray(rendered, dtype=float), 0., 1.)
-        standard_deviation = (
-            None if uncertainty is None
-            else np.asarray(uncertainty.standard_deviation, dtype=float)
-        )
         color_output_state[prefix] = (color, settings)
+        color_output_names[prefix] = obj_name
         update_preview(prefix, color, settings, obj_name)
-        for index, channel in enumerate(('r', 'g', 'b')):
-            error = None if standard_deviation is None else float(standard_deviation[index])
-            window0[f'{prefix}_{channel}'].update(aux.format_measurement(float(channels[index]), error))
         if window2 is not None and format_source == prefix:
-            refresh_format_color_output()
+            refresh_color_details()
         return html
 
     def update_synthetic_measurement(prefix: str, spectrum: ac.Spectrum | ac.Photospectrum, filter_id: str) -> None:
         """ Updates the photometry field for the selected filter ID. """
+        if window2 is None or format_source != prefix:
+            return
         try:
             band = get_filter(filter_id)
             value, error = ac.get_photometry(spectrum, band)
         except (FilterNotFoundError, ValueError, OSError):
-            window0[f'{prefix}_convolved'].update('')
+            window2['W2_convolved'].update('')
             return
-        window0[f'{prefix}_convolved'].update(aux.format_measurement(value, error))
+        window2['W2_convolved'].update(aux.format_measurement(value, error))
 
     def update_tab3_radiance(spectrum: ac.Spectrum, filter_id: str) -> None:
         """ Restores the surface radiance in physical units for the selected filter. """
@@ -443,7 +494,7 @@ def launch_window(lang: str):
             return
         window0['tab3_radiance'].update(aux.exponential_notation(value))
 
-    def validate_filter_id_input(key: str, value: object) -> str:
+    def validate_filter_id_input(key: str, value: object, target_window: sg.Window | None = None) -> str:
         """
         Accepts only filter IDs whose prefix exists in the local catalog.
 
@@ -455,7 +506,7 @@ def launch_window(lang: str):
             return ''
         if is_complete_filter_id(text) or fc.is_filter_id_prefix(text, filter_ids):
             return text
-        window0[key].update('')
+        (target_window if target_window is not None else window0)[key].update('')
         return ''
 
     # List of events that cause tab1_body / tab3_spectrum recalculation
@@ -469,7 +520,7 @@ def launch_window(lang: str):
     # List of events that cause GUI output update
     tab1_update_gui_events = (
         '-ColorSpace-', '-ChromaticAdaptation-', '-GammaCorrection-', '-MaximizeBrightness-', '-ScaleFactor-',
-        '-AlbedoMode1-', '-AlbedoMode2-', '-SunMultiply0-', 'tab1_list', 'tab1_(re)load'
+        '-AlbedoMode1-', '-AlbedoMode2-', '-SunMultiply0-', '-ShowUncertainty-', 'tab1_list', 'tab1_(re)load'
     )
     tab2_update_gui_events = (
         '-ColorSpace-', '-ChromaticAdaptation-', '-GammaCorrection-', '-MaximizeBrightness-', '-ScaleFactor-', '-currentTab-',
@@ -494,9 +545,9 @@ def launch_window(lang: str):
             elif window is window1:
                 window1 = None # marking the plot window as closed
             elif window is window2:
-                window2 = None # marking the format color output window as closed
+                window2 = None # marking the color details window as closed
 
-        # Events with the format color output window
+        # Events with the color details window
         elif window is window2:
             if event == 'W2_close':
                 window2.close()
@@ -507,20 +558,37 @@ def launch_window(lang: str):
                 except (TypeError, ValueError):
                     pass
                 else:
-                    refresh_format_color_output()
+                    refresh_color_details()
             elif event == 'W2_rounding':
                 try:
                     rounding = int(values['W2_rounding'])
                 except (TypeError, ValueError):
                     pass
                 else:
-                    refresh_format_color_output()
+                    refresh_color_details()
+            elif event == 'W2_filter':
+                text = validate_filter_id_input('W2_filter', values['W2_filter'], window2)
+                if format_source == 'tab1':
+                    tab1_filter_id = text if is_complete_filter_id(text) else ''
+                    if tab1_filter_id and tab1_spectrum is not None:
+                        update_synthetic_measurement('tab1', tab1_spectrum, tab1_filter_id)
+                    else:
+                        window2['W2_convolved'].update('')
+                elif format_source == 'tab3':
+                    tab3_filter_id = text if is_complete_filter_id(text) else ''
+                    window0['tab3_in_filter'].update(text)
+                    if tab3_filter_id and tab3_spectrum is not None:
+                        update_tab3_radiance(tab3_spectrum, tab3_filter_id)
+                        update_synthetic_measurement('tab3', tab3_spectrum, tab3_filter_id)
+                    else:
+                        window0['tab3_radiance'].update('—')
+                        window2['W2_convolved'].update('')
 
-        # Opening the format color output window from either color tab
+        # Opening the color details window from either color tab
         elif event == 'tab1_format_output':
-            open_format_color_output('tab1')
+            open_color_details('tab1')
         elif event == 'tab3_format_output':
-            open_format_color_output('tab3')
+            open_color_details('tab3')
 
         # Events with the plot window
         elif isinstance(event, str) and event.endswith('plot'):
@@ -581,7 +649,7 @@ def launch_window(lang: str):
                 )
             if window2:
                 window2 = gui.translate_win2(window2, lang)
-                refresh_format_color_output()
+                refresh_color_details()
             tab4_update_plot(lang, force=True)
             update_svo_status()
 
@@ -662,13 +730,15 @@ def launch_window(lang: str):
 
             # Checking enabled and disables settings for the new selected tab
             elif event == '-currentTab-':
-                is1tab = values['-currentTab-'] == 'tab1'
+                current_tab = values['-currentTab-']
+                is1tab = current_tab == 'tab1'
                 window['-AlbedoModeText-'].update(visible=is1tab)
                 window['-AlbedoMode1-'].update(visible=is1tab)
                 window['-AlbedoMode2-'].update(visible=is1tab)
-                window['-SunMultiply0-'].update(visible=is1tab)
-                window['-SunMultiply1-'].update(visible=is1tab)
-                if values['-currentTab-'] == 'tab4':
+                if window2 is not None and current_tab in ('tab1', 'tab3') and format_source != current_tab:
+                    format_source = current_tab
+                    update_color_details_source(current_tab)
+                if current_tab == 'tab4':
                     update_svo_status()
 
             # ------------ Events in the tab "Database viewer" ------------
@@ -703,14 +773,6 @@ def launch_window(lang: str):
                         window['tab1_list'].update(values=tab1_displayed_names_tuple)
 
                     tab1_loaded = True
-
-                if event == 'tab1_in_filter':
-                    text = validate_filter_id_input('tab1_in_filter', values['tab1_in_filter'])
-                    tab1_filter_id = text if is_complete_filter_id(text) else ''
-                    if tab1_filter_id and tab1_spectrum is not None:
-                        update_synthetic_measurement('tab1', tab1_spectrum, tab1_filter_id)
-                    else:
-                        window['tab1_convolved'].update('')
 
                 if values['tab1_list'] != []:
                     # (Check for the availability of the selected object)
@@ -779,6 +841,10 @@ def launch_window(lang: str):
                 if event in ('tab1_tag_filter', 'tab1_searched'):
                     tab1_displayed_namesDB = db.obj_names_dict(objectsDB, values['tab1_tag_filter'], values['tab1_searched'], lang)
                     window['tab1_list'].update(tuple(tab1_displayed_namesDB.keys()))
+
+                elif event == 'tab1_copy_html':
+                    if tab1_html:
+                        sg.clipboard_set(tab1_html)
 
                 elif event == 'tab1_pin' and values['tab1_list'] != []:
                     if tab1_spectrum is not None and tab1_html is not None:
@@ -1009,6 +1075,8 @@ def launch_window(lang: str):
                         scale_factor=_safe_scale_factor(values['-ScaleFactor-']),
                     )
                     tab3_html = update_color_output('tab3', tab3_color_rgb, settings, tab3_obj_name)
+                    if tab3_spectrum is not None:
+                        update_synthetic_measurement('tab3', tab3_spectrum, tab3_filter_id)
 
                     # Dynamical plotting
                     if window1:
@@ -1028,6 +1096,16 @@ def launch_window(lang: str):
                         update_tab3_radiance(tab3_spectrum, tab3_filter_id)
                     else:
                         window['tab3_radiance'].update('—')
+                    if window2 is not None and format_source == 'tab3':
+                        window2['W2_filter'].update(text)
+                        if tab3_filter_id and tab3_spectrum is not None:
+                            update_synthetic_measurement('tab3', tab3_spectrum, tab3_filter_id)
+                        else:
+                            window2['W2_convolved'].update('')
+
+                elif event == 'tab3_copy_html':
+                    if tab3_html:
+                        sg.clipboard_set(tab3_html)
 
                 elif event == 'tab3_pin':
                     if tab3_spectrum is not None and tab3_html is not None:
