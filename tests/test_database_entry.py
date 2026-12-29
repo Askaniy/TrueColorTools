@@ -198,7 +198,11 @@ def test_database_entry_emission_file_is_not_applied_twice(tmp_path):
     [
         ('spectra/01_stars.json5', 'Vega (A0 V) | CALSPEC'),
         ('spectra/02_solar_system.json5', 'Phoebe (S IX) | Grav2003, Miller2011'),
-        ('spectra/02_solar_system.json5', 'Venus: Synthetic spectrum | VPL, Mallama2017a'),
+        pytest.param(
+            'spectra/02_solar_system.json5',
+            'Venus: Synthetic spectrum | VPL, Mallama2017a',
+            marks=pytest.mark.filterwarnings('ignore::astrocolor.errors.SpectralAxisWarning'),
+        ),
     ],
 )
 def test_real_database_entries(database_file: str, object_name: str):
@@ -215,7 +219,13 @@ def test_real_database_entries(database_file: str, object_name: str):
     ('database_file', 'object_name', 'spherical_nm', 'spherical_value'),
     [
         ('spectra/02_solar_system.json5', 'Jupiter | Li2018', 678, 0.797),
-        ('spectra/04_minor_bodies.json5', '(101955) Bennu | Li2021', 550, 0.020),
+        pytest.param(
+            'spectra/04_minor_bodies.json5',
+            '(101955) Bennu | Li2021',
+            550,
+            0.020,
+            marks=pytest.mark.filterwarnings('ignore::astrocolor.errors.SpectralAxisWarning'),
+        ),
     ],
 )
 def test_real_database_entries_with_two_albedos(

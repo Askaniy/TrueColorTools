@@ -62,3 +62,6 @@ exclude = ["temp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+filterwarnings = [
+    "ignore::astrocolor.errors.LowOverlapWarning",
+]
