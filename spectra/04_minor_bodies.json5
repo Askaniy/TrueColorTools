@@ -8142,7 +8142,7 @@
         color_indices: {'B-V': [0.760, 0.010], 'V-R': [0.360, 0.020]},
         calibration_system: 'Vega',
         is_reflecting_sunlight: true,
-        geometric_albedo: ['Generic/Bessell.V', [0.055, 0.017]],
+        geometric_albedo: ['GAIA/GAIA2r.G', [0.055, 0.017]],
     },
     '2013 LD16 | MBOSS': {
         tags: ['MBOSS', 'Solar System', 'minor body/TNO/scattered', 'minor body/centaur/Damocloid'],
