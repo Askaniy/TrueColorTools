@@ -1029,12 +1029,12 @@
         geometric_albedo: ['Generic/Bessell.V', [0.044, 0.002]],
         phase_function: ['HG1G2', {H: [8.937, 0.007], G_1: [0.780, 0.050], G_2: [0.170, 0.030]}],
     },
-    'Gradovski2026': [
+    'Gradovski2026a': [
         'Rigorous Use of Light-curve Inversion and Stellar Occultation Techniques for Deriving a Scaled Three-dimensional Shape for the Jupiter Trojan (911) Agamemnon',
         'DOI: 10.3847/1538-4357/ae8b97', 'https://iopscience.iop.org/article/10.3847/1538-4357/ae8b97',
         'https://ui.adsabs.harvard.edu/abs/2026ApJ..1007..102D/abstract'
     ],
-    '(911) Agamemnon | GaiaDR3, Gradovski2026, SsODNet': {
+    '(911) Agamemnon | GaiaDR3, Gradovski2026a, SsODNet': {
         tags: ['Solar System', 'minor body/asteroid', 'minor body/Jupiter trojan'],
         wavelength_nm: [374, 418, 462, 506, 550, 594, 638, 682, 726, 770, 814, 858, 902, 946, 990, 1034],
         spectral_dist: [
@@ -8131,12 +8131,18 @@
         calibration_system: 'Vega',
         is_reflecting_sunlight: true,
     },
-    '2013 KY18 | MBOSS': {
+    'Gradovski2026b': [
+        'The First Detection of a Stellar Occultation by a Neptune Trojan: Physical Properties of 2013 KY18',
+        'DOI: 10.3847/2041-8213/aebec9', 'https://iopscience.iop.org/article/10.3847/2041-8213/aebec9',
+        'https://scixplorer.org/abs/2026ApJ..1012L..29G/abstract'
+    ],
+    '2013 KY18 | MBOSS, Gradovski2026b': {
         tags: ['MBOSS', 'Solar System', 'minor body/Neptune trojan'],
         filter_set: 'Generic/Bessell',
         color_indices: {'B-V': [0.760, 0.010], 'V-R': [0.360, 0.020]},
         calibration_system: 'Vega',
         is_reflecting_sunlight: true,
+        geometric_albedo: ['GAIA/GAIA2r.G', [0.055, 0.017]],
     },
     '2013 LD16 | MBOSS': {
         tags: ['MBOSS', 'Solar System', 'minor body/TNO/scattered', 'minor body/centaur/Damocloid'],

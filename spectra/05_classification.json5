@@ -795,7 +795,7 @@
         color_indices: {'B-V': [0.77, 0.01], 'V-R': [0.44, 0.01]},
         calibration_system: 'Vega',
         is_reflecting_sunlight: true,
-        geometric_albedo: ['Generic/Bessell.V', 0.033], // assumed albedo from 2001 QR322
+        geometric_albedo: ['Generic/Bessell.V', [0.044, 0.016]], // average of 2001 QR322 and 2013 KY18
     },
     'Comets: Short-period | MBOSS, Ferrín2007': {
         tags: ['Solar System', 'minor body/comet/short period comet', 'class/orbital class'],
