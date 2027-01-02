@@ -4,6 +4,7 @@ import astrocolor as ac
 import json5
 import numpy as np
 import pytest
+from astrocolor.errors import FilterNotFoundError
 
 from truecolortools import core
 from truecolortools.database import ObjectName
@@ -53,38 +54,19 @@ def test_database_entry_continuous_spectrum():
     assert entry.get_spectrum(None)[0] is unscaled
 
 
-def test_database_entry_unknown_filter_falls_back_to_black(capsys):
+def test_database_entry_unknown_filter_raises(capsys):
     content = {
         'tags': ['test'],
         'filters': ['Generic/Bessell.V', 'No/Such.Filter'],
         'spectral_dist': [1, 2],
     }
-    entry = core.DatabaseEntry('Broken filter object', content)
+    with pytest.raises(FilterNotFoundError) as error:
+        core.DatabaseEntry('Broken filter object', content)
 
-    assert entry.error is not None
-    assert 'No/Such.Filter' in entry.error
-    assert entry.tags == ['test']
-    assert entry.is_emissive
-    spectrum, estimated = entry.get_spectrum('geometric')
-    assert estimated is None
-    assert spectrum.spectral_size > 0
-    assert not np.any(spectrum.spectral_dist)
-
-    color_system = ac.ColorSystem('sRGB', 'Illuminant E')
-    color = ac.ColorPoint.from_spectral_data(spectrum).to_color_system(color_system)
-    settings = ac.DisplaySettings(
-        color_system=color_system,
-        gamma_correction=True,
-        maximize_brightness=True,
-        scale_factor=1,
-    )
-    color_array, _ = color.render(settings)
-    np.testing.assert_array_equal(color_array, [0., 0., 0.])
-
-    output = capsys.readouterr().out
-    assert 'Broken filter object' in output
-    assert 'No/Such.Filter' in output
-    assert 'rendered black' in output
+    assert 'No/Such.Filter' in str(error.value)
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    assert captured.err == ''
 
 
 def test_database_entry_file_expansion(tmp_path):

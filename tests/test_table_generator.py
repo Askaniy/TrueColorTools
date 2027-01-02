@@ -185,7 +185,7 @@ def test_generate_table_saves_png(rendered_tables):
 
 def test_generate_table_continues_after_object_error(rendered_tables):
     for record in rendered_tables.values():
-        assert 'Broken object: InconsistentAxesError:' in record['output']
+        assert 'InconsistentAxesError:' in record['output']
         assert record['output'].count('InconsistentAxesError') == 1
 
 
@@ -301,7 +301,7 @@ def test_generate_table_with_unknown_filter(
     assert len(files) == 1
     assert files[0].stat().st_size > 0
     output = capsys.readouterr().out
-    assert 'Broken filter object' in output
+    assert 'FilterNotFoundError:' in output
     assert 'No/Such.Filter' in output
 
 
@@ -344,7 +344,7 @@ def test_process_object_prints_error(capsys: pytest.CaptureFixture[str]):
     assert estimated is None
     captured = capsys.readouterr()
     assert captured.out == (
-        f'{obj_name}: InconsistentAxesError: '
+        'InconsistentAxesError: '
         'The spectral axis size does not match the spectral distribution '
         'size (2 vs 1) for "Broken object".\n'
     )

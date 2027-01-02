@@ -81,6 +81,11 @@ def _safe_scale_factor(value: object) -> float:
     return max(0., factor) if np.isfinite(factor) else 1.
 
 
+def _black_color_point() -> ac.ColorPoint:
+    """ Returns the black display color shown for a failed database object. """
+    return ac.ColorPoint([0., 0., 0.])
+
+
 def launch_window(lang: str):
 
     # Databases declaration
@@ -250,6 +255,7 @@ def launch_window(lang: str):
 
     # Default values to avoid errors
     tab1_obj_name = tab1_html = tab1_spectrum = None
+    tab1_body: DatabaseEntry | None = None
     tab1_albedo_note = tr.gui_blank_note
     tab2_preview = None
     tab2_filters = []
@@ -787,20 +793,38 @@ def launch_window(lang: str):
                             continue
 
                         # Spectral data import and processing
-                        tab1_body = DatabaseEntry(tab1_obj_name, objectsDB[tab1_obj_name])
+                        try:
+                            tab1_body = DatabaseEntry(tab1_obj_name, objectsDB[tab1_obj_name])
+                        except Exception as error:  # noqa: BLE001
+                            # One broken database entry must not abort the GUI.
+                            print(f'{type(error).__name__}: {error}')
+                            tab1_body = None
                         plot_current = True
 
                     if event in tab1_recalc_color_events:
 
-                        # Apply albedo mode to calculated spectrum
-                        tab1_spectrum, tab1_estimated = tab1_body.get_spectrum('geometric' if values['-AlbedoMode1-'] else 'spherical')
+                        if tab1_body is None:
+                            # Failed object: the rendering stage shows black.
+                            tab1_spectrum = None
+                            tab1_estimated = None
+                            tab1_color_xyz = _black_color_point()
+                        else:
+                            try:
+                                # Apply albedo mode to calculated spectrum
+                                tab1_spectrum, tab1_estimated = tab1_body.get_spectrum('geometric' if values['-AlbedoMode1-'] else 'spherical')
 
-                        if values['-SunMultiply0-'] and not tab1_body.is_emissive:
-                            # Multiply by Solar spectrum
-                            tab1_spectrum *= sun_norm
+                                if values['-SunMultiply0-'] and not tab1_body.is_emissive:
+                                    # Multiply by Solar spectrum
+                                    tab1_spectrum *= sun_norm
 
-                        # Color calculation
-                        tab1_color_xyz = ac.ColorPoint.from_spectral_data(tab1_spectrum)
+                                # Color calculation
+                                tab1_color_xyz = ac.ColorPoint.from_spectral_data(tab1_spectrum)
+                            except Exception as error:  # noqa: BLE001
+                                print(f'{type(error).__name__}: {error}')
+                                tab1_body = None
+                                tab1_spectrum = None
+                                tab1_estimated = None
+                                tab1_color_xyz = _black_color_point()
 
                     if event in tab1_update_gui_events:
 
@@ -816,7 +840,7 @@ def launch_window(lang: str):
 
                         # Setting of notes
                         tab1_albedo_note = tr.gui_blank_note
-                        if not values['-MaximizeBrightness-']:
+                        if tab1_body is not None and not values['-MaximizeBrightness-']:
                             match tab1_estimated:
                                 case None:
                                     if not tab1_body.is_emissive:
@@ -867,17 +891,23 @@ def launch_window(lang: str):
                     else:
                         tab1_export = '\n' + '\t'.join(tr.gui_col[lang]) + '\n' + '_' * 36
                         for obj_name in tab1_displayed_namesDB.values():
-                            body = DatabaseEntry(obj_name, objectsDB[obj_name])
+                            try:
+                                body = DatabaseEntry(obj_name, objectsDB[obj_name])
 
-                            # Setting brightness mode
-                            spectrum, estimated = body.get_spectrum('geometric' if values['-AlbedoMode1-'] else 'spherical')
+                                # Setting brightness mode
+                                spectrum, estimated = body.get_spectrum('geometric' if values['-AlbedoMode1-'] else 'spherical')
 
-                            if values['-SunMultiply0-'] and not body.is_emissive:
-                                # Multiply by Solar spectrum
-                                spectrum *= sun_norm
+                                if values['-SunMultiply0-'] and not body.is_emissive:
+                                    # Multiply by Solar spectrum
+                                    spectrum *= sun_norm
 
-                            # Color calculation
-                            color = ac.ColorPoint.from_spectral_data(spectrum).to_color_system(color_system)
+                                # Color calculation
+                                color = ac.ColorPoint.from_spectral_data(spectrum).to_color_system(color_system)
+                            except Exception as error:  # noqa: BLE001
+                                # One broken database entry must not abort the export.
+                                print(f'{type(error).__name__}: {error}')
+                                color = _black_color_point().to_color_system(color_system)
+                                estimated = None
                             settings = ac.DisplaySettings(
                                 color_system=color_system,
                                 gamma_correction=values['-GammaCorrection-'],

@@ -45,7 +45,7 @@ def _process_object(
     body: DatabaseEntry | None = None
     color_array: np.ndarray | None = None
     estimated: bool | None = None
-    error_message = None
+    caught_error: Exception | None = None
     with catch_warnings(record=True) as caught_warnings:
         # Keep existing filters (e.g. LowOverlapWarning) while recording
         # every emitted warning for compact per-object reporting.
@@ -67,17 +67,18 @@ def _process_object(
                 scale_factor=scale_factor,
             )
             color_array, _ = color.render(settings)
-        except Exception as error:  # noqa: BLE001
+        except Exception as caught:  # noqa: BLE001
             # One broken database entry must not abort the whole table.
-            error_message = f'{type(error).__name__}: {error}'
+            caught_error = caught
             body = None
             color_array = None
+            estimated = None
     if warning_names := dict.fromkeys(
         w.category.__name__ for w in caught_warnings
     ):
         print(f'{obj_name}: {", ".join(warning_names)}')
-    if error_message is not None:
-        print(f'{obj_name}: {error_message}')
+    if caught_error is not None:
+        print(f'{type(caught_error).__name__}: {caught_error}')
     return body, color_array, estimated
 
 
@@ -236,14 +237,7 @@ def generate_table(
 
         # Setting of notes and shape
         if body is None or color_array is None:
-            # Failed object: keep the cell plain black like filter fallback.
-            is_filled = True
-            object_notes.append(None)
-            is_white_text[n] = True
-            object_color = 0.
-        elif body.error is not None:
-            # The entry references an unavailable filter. DatabaseEntry has
-            # already reported it; keep the cell plain black.
+            # Failed object: keep the cell plain black.
             is_filled = True
             object_notes.append(None)
             is_white_text[n] = True
