@@ -45,6 +45,13 @@ langs = {
     'Deutsch': 'de',
     'العربية': 'ar'
 }
+# Whether each supported language uses right-to-left layout.
+lang_rtl = {
+    'en': False,
+    'ru': False,
+    'de': False,
+    'ar': True,
+}
 gui_no_data_message = {
     'en': 'You need to load the database to get this data.',
     'ru': 'Вам нужно загрузить базу данных для получения этих данных.',

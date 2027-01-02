@@ -1,6 +1,6 @@
 """ Provides a table generation function, generate_table(). """
+import unicodedata
 from math import ceil, floor, sqrt
-from pathlib import Path
 from time import strftime
 
 import astrocolor as ac
@@ -11,8 +11,23 @@ import truecolortools.auxiliary as aux
 import truecolortools.database as db
 import truecolortools.strings as tr
 from truecolortools.core import DatabaseEntry, sun_norm
+from truecolortools.font_loader import FontStyle, get_style_font, needs_fallback
 
-FONT_DIR = Path(__file__).parent / 'fonts'
+
+def _text_font(
+    style: FontStyle, size: int, *texts: str,
+) -> ImageFont.FreeTypeFont:
+    return get_style_font(style, size, fallback=needs_fallback(*texts))
+
+
+def _is_rtl(text: str) -> bool:
+    for char in text:
+        direction = unicodedata.bidirectional(char)
+        if direction in ('R', 'AL'):
+            return True
+        if direction == 'L':
+            return False
+    return False
 
 
 def generate_table(
@@ -30,19 +45,34 @@ def generate_table(
     except ValueError:
         scale_factor = 1
 
-    # Load fonts
+    # Constructing info column contents
+    brMode = tr.table_chromaticity if maximize_brightness else (tr.gui_geom if geom_albedo else tr.gui_sphe)
+    chromatic_adaptation = color_system.white_point_name if color_system.white_point_name else tr.table_bool_indicator[lang][0]
+    info_list = [
+        f'{l}/{len(objectsDB)} {tr.table_objects_number[lang]}',
+        f'{tr.gui_color_space[lang]}: {color_system.color_space_name}',
+        f'{tr.gui_chromatic_adaptation[lang]}: {chromatic_adaptation}',
+        f'{tr.gui_gamma_correction[lang]}: {tr.table_bool_indicator[lang][gamma_correction]}',
+        f'{tr.table_brightness_mode[lang]}: {brMode[lang]}'
+    ]
+    if sun_multiply:
+        info_list.append(tr.table_sun_multiply[lang])
+    if scale_factor != 1:
+        info_list.append(f'{tr.table_scale_factor[lang]}: {scale_factor}')
+    info_list.append(tr.link)
+    notes_per_column = len(info_list)
+    title_text = tag.join(tr.table_title[lang])
+
+    # Text sizes
     name_size = 36
     object_size = 20
     help_size = 18
     help_step = 5 + help_size
     note_size = 16
     note_step = 4 + note_size
-    engine = ImageFont.Layout.BASIC # see https://github.com/python-pillow/Pillow/issues/7765
-    name_font = ImageFont.truetype(str(FONT_DIR / 'FiraSans-Bold.ttf'), name_size, layout_engine=engine)
-    object_font = ImageFont.truetype(str(FONT_DIR / 'FiraSansExtraCondensed-Regular.ttf'), object_size, layout_engine=engine)
-    help_font = ImageFont.truetype(str(FONT_DIR / 'FiraSansCondensed-Bold.ttf'), help_size, layout_engine=engine)
-    note_font = ImageFont.truetype(str(FONT_DIR / 'FiraSansCondensed-Regular.ttf'), note_size, layout_engine=engine)
-    small_font = ImageFont.truetype(str(FONT_DIR / 'FiraSansExtraCondensed-Light.ttf'), 13, layout_engine=engine)
+    small_size = 13
+    # References must stay narrow in every table language.
+    reference_font = get_style_font('extra_condensed_light', small_size)
 
     # Layout
     border_space = 20
@@ -68,44 +98,46 @@ def generate_table(
     w = 2*tiny_space + w_table # total image width
     w0 = tiny_space + border_space
 
-    # Constructing and placing info column
-    brMode = tr.table_chromaticity if maximize_brightness else (tr.gui_geom if geom_albedo else tr.gui_sphe)
-    chromatic_adaptation = color_system.white_point_name if color_system.white_point_name else tr.table_bool_indicator[lang][0]
-    info_list = [
-        f'{l}/{len(objectsDB)} {tr.table_objects_number[lang]}',
-        f'{tr.gui_color_space[lang]}: {color_system.color_space_name}',
-        f'{tr.gui_chromatic_adaptation[lang]}: {chromatic_adaptation}',
-        f'{tr.gui_gamma_correction[lang]}: {tr.table_bool_indicator[lang][gamma_correction]}',
-        f'{tr.table_brightness_mode[lang]}: {brMode[lang]}'
-    ]
-    if sun_multiply:
-        info_list.append(tr.table_sun_multiply[lang])
-    if scale_factor != 1:
-        info_list.append(f'{tr.table_scale_factor[lang]}: {scale_factor}')
-    info_list.append(tr.link)
-    notes_per_column = len(info_list)
-
     # text brightness formula: br = 255 * (x^(1/2.2))
     # here x = 0.75, br = 224
     info_colors = [(224, 224, 224)] * notes_per_column
     info_colors[-1] = (0, 200, 255) # the link
+    info_fonts = [
+        _text_font('condensed_regular', note_size, info_text)
+        for info_text in info_list
+    ]
     if notes_flag:
         w1 = int(w * 0.618034) # golden ratio for the info column
-        w1 = min(w1, w-w0-max(width(info_text, note_font) for info_text in info_list))
+        w1 = min(
+            w1,
+            w-w0-max(
+                width(info_text, info_font)
+                for info_text, info_font in zip(info_list, info_fonts)
+            ),
+        )
     else:
         w1 = w0
 
     # Multiline title
-    title_lines = line_splitter(tag.join(tr.table_title[lang]), name_font, w_table-2*border_space)
+    title_font = _text_font('normal_bold', name_size, title_text)
+    title_lines = line_splitter(title_text, title_font, w_table-2*border_space)
     title = '\n'.join(title_lines)
     name_size *= len(title_lines)
 
     # Notes calculations
     notes_numbered: list[str] = []
+    notes_fonts: list[ImageFont.FreeTypeFont] = []
     w_notes = 0
     if notes_flag:
         notes_numbered = [f'{aux.superscript(note_num+1)} {note}' for note_num, note in enumerate(notes)]
-        w_notes = w0 + max(width(note_text, note_font) for note_text in notes_numbered) # notes columns width
+        notes_fonts = [
+            _text_font('condensed_regular', note_size, note_text)
+            for note_text in notes_numbered
+        ]
+        w_notes = w0 + max(
+            width(note_text, note_font)
+            for note_text, note_font in zip(notes_numbered, notes_fonts)
+        ) # notes columns width
         notes_columns_num = (w1 - w0) // w_notes # max possible number of columns
         if notes_per_column * notes_columns_num < len(notes):
             notes_per_column = round(len(notes) // notes_columns_num + 1)
@@ -118,7 +150,10 @@ def generate_table(
 
     # Calculating squircles positions
     l_range = np.arange(l)
-    centers_x = tiny_space + half_square + 2*half_square * (l_range%objects_per_row)
+    columns = l_range % objects_per_row
+    if tr.lang_rtl[lang]:
+        columns = objects_per_row - 1 - columns
+    centers_x = tiny_space + half_square + 2*half_square * columns
     centers_y = h0 + half_square + 2*half_square * (l_range/objects_per_row).astype('int')
 
     # Creating of background of colored squircles
@@ -178,13 +213,11 @@ def generate_table(
 
             # Setting object and text colors
             if np.any(color_array):
-                grayscale = color_array.mean()
-                # color.grayscale() luminance doesn't work well for red and blue objects
                 if is_filled:
                     object_color = color_array
-                    is_white_text[n] = grayscale < 0.5
+                    is_white_text[n] = aux.use_white_text(color_array)
                 else:
-                    object_color = color_array / grayscale / 3
+                    object_color = color_array / color_array.mean() / 3
                     is_white_text[n] = True
             else:
                 # error handling
@@ -198,27 +231,47 @@ def generate_table(
         arr[center_y-r_sq:center_y+r_sq, center_x-r_sq:center_x+r_sq, :] = shapes[is_filled] * object_color
 
     # Creating of image template
-    img = Image.fromarray(np.clip(np.round(arr*255), 0, 255).astype('uint8'))
+    img = Image.fromarray(aux.to_rgb_uint8(arr))
     draw = ImageDraw.Draw(img)
     draw.multiline_text(
         xy=(int(w/2), int(h0/2)), text=title, fill=(255, 255, 255),
-        font=name_font, anchor='mm', align='center', spacing=0
+        font=title_font, anchor='mm', align='center', spacing=0
     )
+
+    rtl = tr.lang_rtl[lang]
+    # Start side = left for LTR, right for RTL; end side is the opposite.
+    start_anchor = 'ra' if rtl else 'la'
+    end_anchor = 'la' if rtl else 'ra'
+    start_align = 'right' if rtl else 'left'
+    end_align = 'left' if rtl else 'right'
+    start_dx = r_active if rtl else -r_active
+    end_dx = -start_dx
+    end_bottom_anchor = 'ls' if rtl else 'rs'
+    notes_x = w - w0 if rtl else w0
+    notes_column_step = -w_notes if rtl else w_notes
+    info_x = w - w1 if rtl else w1
 
     # Notes writing
     if notes_flag:
-        draw.text((w0, h1), tr.table_notes[lang], fill=(230, 230, 230), font=help_font, anchor='la') # x = 0.8, br = 230
-        for note_num, note_text in enumerate(notes_numbered): # x = 0.5, br = 186
+        notes_help_font = _text_font(
+            'condensed_bold', help_size, tr.table_notes[lang],
+        )
+        draw.text((notes_x, h1), tr.table_notes[lang], fill=(230, 230, 230), font=notes_help_font, anchor=start_anchor) # x = 0.8, br = 230
+        for note_num, (note_text, note_font) in enumerate(zip(notes_numbered, notes_fonts)): # x = 0.5, br = 186
             draw.text(
-                xy=(w0 + w_notes * (note_num // notes_per_column), h2 + note_step * (note_num % notes_per_column)),
-                text=note_text, fill=(186, 186, 186), font=note_font, anchor='la'
+                xy=(notes_x + notes_column_step * (note_num // notes_per_column), h2 + note_step * (note_num % notes_per_column)),
+                text=note_text, fill=(186, 186, 186), font=note_font, anchor=start_anchor
             )
 
     # Info writing
-    draw.text((w1, h1), tr.table_info[lang], fill=(230, 230, 230), font=help_font, anchor='la') # x = 0.8, br = 230
-    for info_num, (info_text, info_color) in enumerate(zip(info_list, info_colors)):
+    info_help_font = _text_font(
+        'condensed_bold', help_size, tr.table_info[lang],
+    )
+    draw.text((info_x, h1), tr.table_info[lang], fill=(230, 230, 230), font=info_help_font, anchor=start_anchor) # x = 0.8, br = 230
+    for info_num, info_text in enumerate(info_list):
         draw.text(
-            xy=(w1, h2+note_step*info_num), text=info_text, fill=info_color, font=note_font, anchor='la'
+            xy=(info_x, h2+note_step*info_num), text=info_text,
+            fill=info_colors[info_num], font=info_fonts[info_num], anchor=start_anchor
         )
 
     # Labeling the template
@@ -229,7 +282,14 @@ def generate_table(
         text_color = text_colors[int(is_white_text[n])]
 
         if (object_note := object_notes[n]) is not None:
-            draw.text((center_x+r_active, center_y+r_active), object_note, text_color, small_font, anchor='rs', align='right')
+            object_note_font = _text_font(
+                'extra_condensed_light', small_size, object_note,
+            )
+            draw.text(
+                (center_x+end_dx, center_y+r_active), object_note,
+                text_color, object_note_font,
+                anchor=end_bottom_anchor, align=end_align,
+            )
 
         name = obj_name.name(lang)
 
@@ -242,35 +302,49 @@ def generate_table(
             ref = obj_name.reference
             if ',' in ref:
                 # checking multiple references, no more than 3 are supported!
-                refs = [check_ref(i, small_font, ref_maxW) for i in ref.split(',', 2)]
+                refs = [check_ref(i, reference_font, ref_maxW) for i in ref.split(',', 2)]
                 ref = '\n'.join(refs)
-                ref_len = width(refs[0], small_font)
-            elif len(ref) > 4 and (year := ref[-4:]).isnumeric() and (ref[-5].isalpha() or ref[-5] in separators) and (author_len := width(author := check_ref(ref[:-4], small_font, ref_maxW), small_font)) > width(year, small_font):
+                ref_len = width(refs[0], reference_font)
+            elif len(ref) > 4 and (year := ref[-4:]).isnumeric() and (ref[-5].isalpha() or ref[-5] in separators) and (author_len := width(author := check_ref(ref[:-4], reference_font, ref_maxW), reference_font)) > width(year, reference_font):
                 # checking for a year in the reference name to print it on the second line
                 ref = f'{author}\n{year}'
                 ref_len = author_len
             else:
-                ref = check_ref(ref, small_font, ref_maxW)
-                ref_len = width(ref, small_font)
-            draw.multiline_text((center_x+r_active, center_y-r_active-workaround_shift), ref, fill=text_color, font=small_font, anchor='ra', align='right', spacing=0)
+                ref = check_ref(ref, reference_font, ref_maxW)
+                ref_len = width(ref, reference_font)
+            draw.multiline_text(
+                (center_x+end_dx, center_y-r_active-workaround_shift),
+                ref, fill=text_color, font=reference_font,
+                anchor=end_anchor, align=end_align, spacing=0,
+            )
 
         if obj_name.index or obj_name.info:
             index = '\n'.join(filter(None, (obj_name.index, obj_name.info(lang))))
+            index_font = _text_font(
+                'extra_condensed_light', small_size, index,
+            )
             if '+' in index:
                 index = index.replace('+', '\n+')
             else:
                 free_space = 2*r_active - ref_len - tiny_space
                 try:
-                    index = '\n'.join(line_splitter(index, small_font, free_space))
+                    index = '\n'.join(line_splitter(index, index_font, free_space))
                 except RecursionError:
                     # the case of wide reference name (on the first line)
-                    index = '\n' + '\n'.join(line_splitter(index, small_font, r_active))
-            draw.multiline_text((center_x-r_active, center_y-r_active-workaround_shift), f'{index}', fill=text_color, font=small_font, anchor='la', align='left', spacing=0)
+                    index = '\n' + '\n'.join(line_splitter(index, index_font, r_active))
+            draw.multiline_text(
+                (center_x+start_dx, center_y-r_active-workaround_shift),
+                f'{index}', fill=text_color, font=index_font,
+                anchor=start_anchor, align=start_align, spacing=0,
+            )
 
         if notes_flag and (note := obj_name.note(lang)):
             name += aux.superscript(notes.index(note) + 1)
 
-        split = line_splitter(name, object_font, 2*r_active)
+        name_font = _text_font(
+            'extra_condensed_regular', object_size, name,
+        )
+        split = line_splitter(name, name_font, 2*r_active)
         match len(split):
             case 1:
                 shift = 0.5 * object_size
@@ -278,7 +352,17 @@ def generate_table(
                 shift = object_size + workaround_shift # not related, just works to move up the line a bit
             case _:
                 shift = object_size
-        draw.multiline_text((center_x-r_active, center_y-shift), '\n'.join(split), fill=text_color, font=object_font, spacing=1)
+        if _is_rtl(name):
+            draw.multiline_text(
+                (center_x+r_active, center_y-shift), '\n'.join(split),
+                fill=text_color, font=name_font, spacing=1,
+                anchor='ra', align='right',
+            )
+        else:
+            draw.multiline_text(
+                (center_x-r_active, center_y-shift), '\n'.join(split),
+                fill=text_color, font=name_font, spacing=1,
+            )
 
     file_name = f'TCT_{strftime("%Y-%m-%d_%H-%M-%S")}_{aux.normalize_string(tag)}.{extension}'
     img.save(f'{folder}/{file_name}')

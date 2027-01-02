@@ -2,10 +2,11 @@
 
 from dataclasses import replace
 from io import BytesIO
+from pathlib import Path
 
 import astrocolor as ac
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont, features
 
 import truecolortools.color_preview as cp
 from truecolortools.auxiliary import to_rgb_uint8
@@ -216,6 +217,47 @@ def test_integration_preview_can_hide_uncertainty():
         no_ring[y, x], (*center_rgb, cp.MAX_CHANNEL_VALUE),
     )
     assert _rgb_changed(with_ring, no_ring).any()
+
+
+def _glyph_pixels(font: ImageFont.FreeTypeFont, text: str) -> np.ndarray:
+    image = Image.new('L', (80, 40), 0)
+    ImageDraw.Draw(image).text((0, 0), text, font=font, fill=255)
+    return np.asarray(image, dtype=np.uint8)
+
+
+def test_arabic_name_uses_firago_with_shaping():
+    font = cp._fit_name_font(
+        ['أمالثيا:', 'الجانب المتأخر'], 2. * cp.INNER_RADIUS,
+    )
+    assert Path(str(font.path)).name == 'FiraGO-Bold.ttf'
+    if features.check('raqm'):
+        assert font.layout_engine == ImageFont.Layout.RAQM
+    notdef = _glyph_pixels(font, '\U0010FFFF')
+    glyph = _glyph_pixels(font, 'لا')
+    assert glyph.any()
+    assert not np.array_equal(glyph, notdef)
+
+
+def test_fallback_scripts_use_firago():
+    for text in ('61 الدجاجة A:', 'שלום', 'A ↔ B'):
+        font = cp._fit_name_font([text], 2. * cp.INNER_RADIUS)
+        assert Path(str(font.path)).name == 'FiraGO-Bold.ttf'
+
+
+def test_arabic_name_and_note_fit_inner_circle():
+    color = _uncertain_color()
+    settings = _display_settings()
+    center_rgb, error_rgbs, html = cp.preview_palette(color, settings)
+    plain = cp.build_color_preview(center_rgb, error_rgbs, labels=False)
+    titled = cp.build_color_preview(
+        center_rgb, error_rgbs, 'أمالثيا', 'الجانب المتأخر',
+        html=html, labels=False,
+    )
+    changed = _rgb_changed(titled, plain)
+    top_columns = np.flatnonzero(changed[:SIZE // 2].any(axis=0))
+    assert top_columns.size
+    width = top_columns.max() - top_columns.min() + 1
+    assert width <= 2. * cp.INNER_RADIUS
 
 
 def test_integration_preview_without_uncertainty_long_name():

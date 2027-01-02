@@ -20,7 +20,7 @@ import numpy.typing as npt
 from PIL import Image, ImageDraw, ImageFont
 
 import truecolortools.auxiliary as aux
-from truecolortools.font_loader import get_font
+from truecolortools.font_loader import get_style_font, needs_fallback
 
 PREVIEW_SIZE = 256  # pixels, even
 INNER_RADIUS_RATIO = 0.64
@@ -57,8 +57,6 @@ SECTOR_LABEL_POSITIONS = tuple(
     for index in range(SECTOR_COUNT)
 )
 
-FONT_FILENAME = 'FiraSans-Bold.ttf'
-CONDENSED_FONT_FILENAME = 'FiraSansCondensed-Bold.ttf'
 FONT_SIZE = 19  # px, HTML color and sigma labels
 NAME_FONT_SIZE = 22  # px, object name and note
 LINE_GAP = 3.8  # px
@@ -196,16 +194,23 @@ def _fit_name_font(
     texts: Sequence[str], max_width: float,
 ) -> ImageFont.FreeTypeFont:
     """ Fits text using Condensed-Bold before shrinking it. """
-    regular = get_font(FONT_FILENAME, NAME_FONT_SIZE)
+    fallback = needs_fallback(*texts)
+    regular = get_style_font(
+        'normal_bold', NAME_FONT_SIZE, fallback=fallback,
+    )
     width = max((regular.getlength(text) for text in texts), default=0.)
     if width <= max_width:
         return regular
-    condensed = get_font(CONDENSED_FONT_FILENAME, NAME_FONT_SIZE)
+    condensed = get_style_font(
+        'condensed_bold', NAME_FONT_SIZE, fallback=fallback,
+    )
     width = max((condensed.getlength(text) for text in texts), default=0.)
     if width <= max_width:
         return condensed
     shrunken_size = max(1, int(NAME_FONT_SIZE * max_width / width))
-    return get_font(CONDENSED_FONT_FILENAME, shrunken_size)
+    return get_style_font(
+        'condensed_bold', shrunken_size, fallback=fallback,
+    )
 
 
 def _draw_text_overlay(
@@ -229,7 +234,7 @@ def _draw_text_overlay(
     image = Image.fromarray(rgba)
     overlay = Image.new('RGBA', image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    small_font = get_font(FONT_FILENAME, FONT_SIZE)
+    small_font = get_style_font('normal_bold', FONT_SIZE)
     if name or note:
         name_line = f'{name}:' if name and note else name
         max_width = 2. * INNER_RADIUS if has_errors else PREVIEW_SIZE
