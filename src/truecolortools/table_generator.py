@@ -2,6 +2,7 @@
 import unicodedata
 from math import ceil, floor, sqrt
 from time import strftime
+from warnings import catch_warnings, simplefilter
 
 import astrocolor as ac
 import numpy as np
@@ -28,6 +29,56 @@ def _is_rtl(text: str) -> bool:
         if direction == 'L':
             return False
     return False
+
+
+def _process_object(
+    obj_name: db.ObjectName,
+    content: dict,
+    color_system: ac.ColorSystem,
+    gamma_correction: bool,
+    maximize_brightness: bool,
+    scale_factor: float,
+    geom_albedo: bool,
+    sun_multiply: bool,
+) -> tuple[DatabaseEntry | None, np.ndarray | None, bool | None]:
+    """ Loads an object's spectrum and color, printing compact diagnostics. """
+    body: DatabaseEntry | None = None
+    color_array: np.ndarray | None = None
+    estimated: bool | None = None
+    error_message = None
+    with catch_warnings(record=True) as caught_warnings:
+        # Keep existing filters (e.g. LowOverlapWarning) while recording
+        # every emitted warning for compact per-object reporting.
+        simplefilter('always', append=True)
+        try:
+            body = DatabaseEntry(obj_name, content)
+            spectrum, estimated = body.get_spectrum('geometric' if geom_albedo else 'spherical')
+
+            if sun_multiply and not body.is_emissive:
+                # Multiply by Solar spectrum
+                spectrum *= sun_norm
+
+            # Color calculation
+            color = ac.ColorPoint.from_spectral_data(spectrum).to_color_system(color_system)
+            settings = ac.DisplaySettings(
+                color_system=color_system,
+                gamma_correction=gamma_correction,
+                maximize_brightness=maximize_brightness or estimated is None,
+                scale_factor=scale_factor,
+            )
+            color_array, _ = color.render(settings)
+        except Exception as error:  # noqa: BLE001
+            # One broken database entry must not abort the whole table.
+            error_message = f'{type(error).__name__}: {error}'
+            body = None
+            color_array = None
+    if warning_names := dict.fromkeys(
+        w.category.__name__ for w in caught_warnings
+    ):
+        print(f'{obj_name}: {", ".join(warning_names)}')
+    if error_message is not None:
+        print(f'{obj_name}: {error_message}')
+    return body, color_array, estimated
 
 
 def generate_table(
@@ -172,25 +223,25 @@ def generate_table(
     for n, obj_name in enumerate(displayed_namesDB):
 
         # Spectral data import and processing
-        body = DatabaseEntry(obj_name, objectsDB[obj_name])
-        spectrum, estimated = body.get_spectrum('geometric' if geom_albedo else 'spherical')
-
-        if sun_multiply and not body.is_emissive:
-            # Multiply by Solar spectrum
-            spectrum *= sun_norm
-
-        # Color calculation
-        color = ac.ColorPoint.from_spectral_data(spectrum).to_color_system(color_system)
-        settings = ac.DisplaySettings(
-            color_system=color_system,
-            gamma_correction=gamma_correction,
-            maximize_brightness=maximize_brightness or estimated is None,
-            scale_factor=scale_factor,
+        body, color_array, estimated = _process_object(
+            obj_name,
+            objectsDB[obj_name],
+            color_system,
+            gamma_correction,
+            maximize_brightness,
+            scale_factor,
+            geom_albedo,
+            sun_multiply,
         )
-        color_array, _ = color.render(settings)
 
         # Setting of notes and shape
-        if body.error is not None:
+        if body is None or color_array is None:
+            # Failed object: keep the cell plain black like filter fallback.
+            is_filled = True
+            object_notes.append(None)
+            is_white_text[n] = True
+            object_color = 0.
+        elif body.error is not None:
             # The entry references an unavailable filter. DatabaseEntry has
             # already reported it; keep the cell plain black.
             is_filled = True
