@@ -1509,6 +1509,10 @@ notes = {
     'Bright polar cap': {'ru': 'Яркая полярная шапка', 'de': 'Helle Polkappe', 'ar': 'قلنسوة قطبية ساطعة'},
     'Dark polar cap': {'ru': 'Тёмная полярная шапка', 'de': 'Dunkle Polkappe', 'ar': 'قلنسوة قطبية داكنة'},
     'Polar region': {'ru': 'Полярный регион', 'de': 'Polargebiet', 'ar': 'منطقة قطبية'},
+    'Equatorial belt': {'ru': 'Экваториальный пояс', 'de': 'Äquatorgürtel', 'ar': 'الحزام الاستوائي'},
+    'Anti-solar belt': {'ru': 'Антисолярный пояс', 'de': 'Antisolarer Gürtel', 'ar': 'الحزام المضاد للشمس'},
+    'Limb': {'ru': 'Лимб', 'de': 'Rand', 'ar': 'الحافة'},
+    'Clouds': {'ru': 'Облака', 'de': 'Wolken', 'ar': 'السحب'},
     'Frost band': {'ru': 'Полоса мерзлоты', 'de': 'Frost-Band', 'ar': 'نطاق صقيع'},
     'Anomalous scattering region': {'ru': 'Регион с аномальным рассеянием', 'de': 'Anomale Streuungsregion', 'ar': 'منطقة تشتت شاذ'},
     # - Surface orientation / spatial sectors

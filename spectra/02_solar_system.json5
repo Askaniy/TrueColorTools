@@ -56,6 +56,19 @@
         'https://github.com/nasapsg/reference',
         'https://ui.adsabs.harvard.edu/abs/2025arXiv250813368P/abstract'
     ],
+    'HST_STIS': [
+        'HST/STIS spectral cubes of Uranus (URANUS-STIS, 2002–2015) and Neptune (2003)',
+        'Uranus: DOI: 10.17909/T9KQ4N', 'https://archive.stsci.edu/prepds/uranus-stis/index.html',
+        'Neptune: DOI: 10.5281/zenodo.5837531', 'https://github.com/patrickirwin/Karkoschka-Neptune-HST-STIS'
+        // Spectral cubes processing pipeline: wavelength-dependent Minnaert correction;
+        // CH4-band (668.4 ± 3 nm) histogram peaks give 25-pixel regional means (polar, equatorial, anti-solar),
+        // clouds = mean of 1-2 brightest pixels, limb = mean I/F at 0.20 <= MU_OBS_COS < 0.25.
+        // Related papers:
+        // https://ui.adsabs.harvard.edu/abs/2009Icar..202..287K/abstract - Uranus 2002
+        // https://ui.adsabs.harvard.edu/abs/2014Icar..238..137S/abstract - Uranus 2012
+        // https://ui.adsabs.harvard.edu/abs/2019Icar..317..266S/abstract - Uranus 2015
+        // https://ui.adsabs.harvard.edu/abs/2011Icar..211..780K/abstract - Neptune 2003
+    ],
 
     // Mercury
     // by default, Mallama2017a is used for geometric albedo and Domingue2011 for spherical albedo
@@ -2110,6 +2123,72 @@
         is_geometric_albedo: true,
         phase_integral: 1.35, // extracted from Fig. 2 for 550 nm
     },
+    'Uranus: Polar region (2002) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2002_polar_region.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Equatorial belt (2002) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2002_equatorial_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Anti-solar belt (2002) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2002_anti_solar_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Polar region (2012) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2012_polar_region.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Equatorial belt (2012) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2012_equatorial_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Anti-solar belt (2012) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2012_anti_solar_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Clouds (2012) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2012_clouds.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F of the brightest cloud pixel
+    },
+    'Uranus: Polar region (2015) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2015_polar_region.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Equatorial belt (2015) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2015_equatorial_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Anti-solar belt (2015) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_2015_anti_solar_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Uranus: Limb (2002–2015) | HST_STIS': {
+        tags: ['Solar System/Uranian system/Uranian feature', 'planetary body/planet/Uranus'],
+        file: 'spectra/files/HST_STIS/Uranus_limb.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // I/F
+    },
     // Uranian rings
     'Porco1987': [ // the Clear filter was removed, reconstructed spectra should be cyan to fit it
         'The color of the Uranian rings',
@@ -2594,8 +2673,32 @@
         'https://ui.adsabs.harvard.edu/abs/2023NatAs...7.1198I/abstract'
     ],
     'Northern Dark Spot 2018 (Neptune) | Irwin2023': { // NDS-2018
-        tags: ['Solar System/Neptunian system', 'planetary body/planet'],
+        tags: ['Solar System/Neptunian system/Neptunian feature', 'planetary body/planet'],
         file: 'spectra/files/NDS2018_Irwin2023.txt', // Fig. 4
+        is_reflecting_sunlight: false,
+        is_albedo: true, // I/F
+    },
+    'Neptune: Polar region (2003) | HST_STIS': {
+        tags: ['Solar System/Neptunian system/Neptunian feature', 'planetary body/planet/Neptune'],
+        file: 'spectra/files/HST_STIS/Neptune_2003_polar_region.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Neptune: Equatorial belt (2003) | HST_STIS': {
+        tags: ['Solar System/Neptunian system/Neptunian feature', 'planetary body/planet/Neptune'],
+        file: 'spectra/files/HST_STIS/Neptune_2003_equatorial_belt.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F
+    },
+    'Neptune: Clouds (2003) | HST_STIS': {
+        tags: ['Solar System/Neptunian system/Neptunian feature', 'planetary body/planet/Neptune'],
+        file: 'spectra/files/HST_STIS/Neptune_2003_clouds.txt',
+        is_reflecting_sunlight: false,
+        is_albedo: true, // Minnaert-corrected I/F of the brightest cloud pixels
+    },
+    'Neptune: Limb (2003) | HST_STIS': {
+        tags: ['Solar System/Neptunian system/Neptunian feature', 'planetary body/planet/Neptune'],
+        file: 'spectra/files/HST_STIS/Neptune_2003_limb.txt',
         is_reflecting_sunlight: false,
         is_albedo: true, // I/F
     },
